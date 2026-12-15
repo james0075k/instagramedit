@@ -68,6 +68,73 @@ export function pngFiles(count: number, size = 120, prefix = 'photo'): UploadFil
   }))
 }
 
+/** APP1 segment holding a single EXIF tag: Orientation (0x0112) = `orientation`. */
+function exifOrientationSegment(orientation: number): Buffer {
+  const tiff = Buffer.alloc(26)
+  tiff.write('MM', 0, 'latin1') // big-endian
+  tiff.writeUInt16BE(42, 2)
+  tiff.writeUInt32BE(8, 4) // IFD0 offset
+  tiff.writeUInt16BE(1, 8) // one entry
+  tiff.writeUInt16BE(0x0112, 10) // Orientation
+  tiff.writeUInt16BE(3, 12) // SHORT
+  tiff.writeUInt32BE(1, 14) // count
+  tiff.writeUInt16BE(orientation, 18)
+  tiff.writeUInt32BE(0, 22) // no next IFD
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff])
+  const head = Buffer.alloc(4)
+  head.writeUInt16BE(0xffe1, 0)
+  head.writeUInt16BE(payload.length + 2, 2)
+  return Buffer.concat([head, payload])
+}
+
+/** Inserts an EXIF Orientation tag into a JPEG, after SOI and any JFIF APP0 segment. */
+export function withExifOrientation(jpeg: Buffer, orientation: number): Buffer {
+  if (jpeg.readUInt16BE(0) !== 0xffd8) throw new Error('not a JPEG')
+  let at = 2
+  if (jpeg.readUInt16BE(2) === 0xffe0) at = 4 + jpeg.readUInt16BE(4)
+  return Buffer.concat([jpeg.subarray(0, at), exifOrientationSegment(orientation), jpeg.subarray(at)])
+}
+
+/**
+ * A stored-landscape JPEG (width x height) that is green with a red top-left
+ * quadrant, encoded by the browser, then tagged EXIF Orientation 6 (rotate 90
+ * degrees clockwise). Displayed correctly it is portrait with red top-right.
+ */
+export async function exifRotatedJpeg(page: Page, width = 2000, height = 1500): Promise<UploadFile> {
+  const base64 = await page.evaluate(
+    ([w, h]) => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d')!
+      ctx.fillStyle = 'rgb(0, 200, 0)'
+      ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = 'rgb(220, 0, 0)'
+      ctx.fillRect(0, 0, w / 2, h / 2)
+      return c.toDataURL('image/jpeg', 0.92).split(',')[1]
+    },
+    [width, height] as const,
+  )
+  return { name: 'rotated.jpg', mimeType: 'image/jpeg', buffer: withExifOrientation(Buffer.from(base64, 'base64'), 6) }
+}
+
+export type Rgb = [number, number, number]
+
+/** Reads pixels of the live preview canvas at fractional positions. */
+export async function previewPixels(page: Page, points: [number, number][]): Promise<Rgb[]> {
+  const canvas = page.getByRole('region', { name: 'Preview' }).locator('canvas')
+  return canvas.evaluate((el: HTMLCanvasElement, pts) => {
+    const ctx = el.getContext('2d')!
+    return pts.map(([fx, fy]) => {
+      const d = ctx.getImageData(Math.floor(el.width * fx), Math.floor(el.height * fy), 1, 1).data
+      return [d[0], d[1], d[2]] as [number, number, number]
+    })
+  }, points)
+}
+
+export const isRed = ([r, g, b]: Rgb) => r > 150 && g < 90 && b < 90
+export const isGreen = ([r, g, b]: Rgb) => g > 130 && r < 90 && b < 90
+
 export async function upload(page: Page, files: UploadFile[]): Promise<void> {
   await page.getByTestId('upload-input').setInputFiles(files)
 }

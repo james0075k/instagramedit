@@ -1,4 +1,4 @@
-import { expect, pngFiles, test, upload } from './fixtures.ts'
+import { exifRotatedJpeg, expect, isGreen, isRed, pngFiles, previewPixels, test, upload } from './fixtures.ts'
 
 const INSTAGRAM = 'https://www.instagram.com/james.oo.7/'
 
@@ -73,6 +73,25 @@ test('dragging the inset on the canvas keeps the stage meta and logs no errors',
   await expect(meta).toHaveText(before ?? "")
 })
 
+test('an EXIF-rotated photo is shown upright (portrait, red corner top-right)', async ({ page }) => {
+  // Vertical 3:4 matches the upright 1500x2000 photo exactly, so the preview shows all of it.
+  await page.getByText('Vertical', { exact: true }).click()
+  await upload(page, [await exifRotatedJpeg(page)])
+  await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('1 photo added.')
+  // Wait for the preview to paint the photo.
+  await expect.poll(async () => isRed((await previewPixels(page, [[0.75, 0.25]]))[0])).toBe(true)
+  const [tl, tr, bl, br] = await previewPixels(page, [
+    [0.25, 0.25],
+    [0.75, 0.25],
+    [0.25, 0.75],
+    [0.75, 0.75],
+  ])
+  // Upright: the stored top-left quadrant is now top-right. Ignoring EXIF would put red top-left.
+  expect(isRed(tr)).toBe(true)
+  for (const px of [tl, bl, br]) expect(isGreen(px)).toBe(true)
+})
+
 test('the theme choice persists across reloads with no flash', async ({ page }) => {
   const toggle = page.getByRole('button', { name: /^Theme: / })
   await toggle.click() // system -> light
@@ -92,7 +111,7 @@ test('the theme choice persists across reloads with no flash', async ({ page }) 
   await expect(page.getByRole('button', { name: /^Theme: dark/ })).toBeVisible()
 })
 
-test('the follow gate unlocks Download after the Instagram link is clicked', async ({ page, context }) => {
+test('the follow gate unlocks Download after the Instagram link is clicked', async ({ page, context, browserName }) => {
   await upload(page, pngFiles(2))
   await expect(page.getByText('2 / 50', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Download video' }).first().click()
@@ -113,6 +132,12 @@ test('the follow gate unlocks Download after the Instagram link is clicked', asy
   const popupPromise = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null)
   await follow.click()
   const popup = await popupPromise
+  // Chromium reliably reports the new tab; the Windows WebKit build may not, so it stays tolerant there.
+  if (browserName === 'chromium') {
+    expect(popup).not.toBeNull()
+    await popup!.waitForLoadState()
+    expect(popup!.url()).toBe(INSTAGRAM)
+  }
   await popup?.close()
 
   await expect(download).toBeEnabled()
