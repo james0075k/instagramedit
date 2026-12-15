@@ -16,7 +16,7 @@ URL: https://instagram-photo-pile-up-trend.netlify.app/
 ## How to make a photo pile up video
 
 1. Add 2 to 50 photos from your device.
-2. Drag them into order and pick where each photo lands inside the next.
+2. Drag them into order (or use Move earlier and Move later) and pick where each photo lands inside the next.
 3. Choose Horizontal 4:3 or Vertical 3:4, HD or 4K, and press play to preview.
 4. Download the MP4 and post it to Instagram Reels.
 
@@ -35,7 +35,7 @@ Q: What quality is the video?
 A: A 30 fps H.264 MP4 at 1600x1200 HD or 4K, Horizontal 4:3 or Vertical 3:4, visually lossless.
 
 Q: Does it work on iPhone?
-A: Yes, in a modern mobile browser such as Safari. Save the MP4 to Photos and post it to Instagram.
+A: Yes, in a modern mobile browser such as Safari. When the video is ready, tap Save or share and choose Save Video to keep it in Photos, then post it to Instagram.
 
 Q: Why do I need to follow on Instagram?
 A: The tool is free, and a follow to @james.oo.7 is how the creator asks for support before your first download.
