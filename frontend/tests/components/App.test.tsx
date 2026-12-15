@@ -238,3 +238,94 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeDisabled())
   })
 })
+
+describe('App review fixes', () => {
+  function dropFiles(files: File[]) {
+    const ev = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'dataTransfer', { value: { types: ['Files'], files } })
+    act(() => {
+      window.dispatchEvent(ev)
+    })
+  }
+
+  it('on phones a fixed dock holds playback and Download', async () => {
+    media.restore()
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) =>
+      ({
+        matches: q.includes('max-width: 640px'),
+        media: q,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList) as typeof window.matchMedia
+    try {
+      render(<App />)
+      const dock = screen.getByRole('region', { name: 'Playback and download' })
+      await waitFor(() => expect(within(dock).getByRole('button', { name: 'Download' })).toBeEnabled())
+      expect(within(dock).getByRole('slider', { name: 'Timeline' })).toBeInTheDocument()
+      expect(screen.getAllByRole('slider', { name: 'Timeline' })).toHaveLength(1)
+    } finally {
+      cleanup()
+      window.matchMedia = original
+      media = mockMatchMedia(true)
+    }
+  })
+
+  it('photos uploaded before the samples resolve are not hidden by the skeleton', async () => {
+    vi.mocked(createSamplePhotos).mockImplementation(() => new Promise<Photo[]>(() => undefined))
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByRole('img', { name: 'Loading sample photos' })).toBeInTheDocument()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg')])
+    await waitFor(() => expect(screen.getByRole('img', { name: /Live preview/ })).toBeInTheDocument())
+    expect(screen.queryByRole('img', { name: 'Loading sample photos' })).toBeNull()
+  })
+
+  it('page drops are ignored while the follow modal is open', async () => {
+    const { user, download } = await renderReady()
+    dropFiles([jpeg('d.jpg'), jpeg('f.jpg')])
+    await waitFor(() => expect(loadPhotos).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(download).toBeEnabled())
+    await user.click(download)
+    expect(screen.getByRole('dialog', { name: 'One last step' })).toBeInTheDocument()
+    dropFiles([jpeg('e.jpg')])
+    await act(async () => {})
+    expect(loadPhotos).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps Back to sample photos after every user photo is removed', async () => {
+    const { user } = await renderReady()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg')])
+    await waitFor(() => expect(thumbs()[0]).toHaveAccessibleName(/a\.jpg/))
+    await user.click(thumbs()[0])
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.queryAllByRole('button', { name: /^Photo \d+ of \d+/ })).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Back to sample photos' }))
+    expect(thumbs()).toHaveLength(3)
+  })
+
+  it('the canvas is not editable during an export', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockImplementation(() => new Promise(() => undefined))
+    const { user, download } = await renderReady()
+    await user.click(thumbs()[0])
+    expect(screen.getByRole('img', { name: /highlighted/ })).toHaveAttribute('tabindex', '0')
+    await user.click(download)
+    await waitFor(() => expect(exportVideo).toHaveBeenCalled())
+    const canvas = screen.getByRole('img', { name: 'Live preview of your photo pile up video' })
+    expect(canvas).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('an upload while a photo is selected still starts playback', async () => {
+    const { user } = await renderReady()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg')])
+    await waitFor(() => expect(thumbs()[0]).toHaveAccessibleName(/a\.jpg/))
+    await user.click(thumbs()[0])
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('c.jpg')])
+    await waitFor(() => expect(thumbs()).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument())
+    expect(thumbs()[0]).toHaveAttribute('aria-pressed', 'false')
+  })
+})

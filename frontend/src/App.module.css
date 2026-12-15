@@ -26,11 +26,9 @@
   }
 }
 
-/* Phones: playback docks as a sticky glass sheet at the bottom of the screen. */
+/* Phones: room under the content for the fixed PhoneDock (about 64px plus its 10px gap) and the home indicator. */
 @media (max-width: 640px) {
-  .dock {
-    position: sticky;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 15;
+  .layout {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }

@@ -29,12 +29,21 @@ function prefersReducedMotion(): boolean {
 
 const clampTime = (t: number, total: number) => Math.min(Math.max(0, total), Math.max(0, Number.isFinite(t) ? t : 0))
 
-export function usePlayback(totalMs: number, options: { autoplay?: boolean } = {}): Playback {
+export interface PlaybackOptions {
+  /** Start playing the first time this becomes true (skipped under reduced motion). */
+  autoplay?: boolean
+  /** Wrap to the start at the end instead of stopping. */
+  loop?: boolean
+}
+
+export function usePlayback(totalMs: number, options: PlaybackOptions = {}): Playback {
   const [playing, setPlaying] = useState(false)
   const [timeMs, setTimeMs] = useState(0)
   const timeRef = useRef(0)
   const totalRef = useRef(totalMs)
   const listeners = useRef(new Set<(t: number) => void>())
+  const loopRef = useRef(options.loop ?? false)
+  loopRef.current = options.loop ?? false
 
   const emit = useCallback((t: number) => {
     timeRef.current = t
@@ -100,9 +109,18 @@ export function usePlayback(totalMs: number, options: { autoplay?: boolean } = {
     const tick = (now: number) => {
       const dt = last === null ? 0 : Math.min(100, now - last)
       last = now
-      const t = Math.min(totalRef.current, timeRef.current + dt)
+      const total = totalRef.current
+      let t = Math.min(total, timeRef.current + dt)
+      if (t >= total && loopRef.current && total > 0) {
+        t = (timeRef.current + dt) % total
+        emit(t)
+        lastState = now
+        setTimeMs(t)
+        raf = requestAnimationFrame(tick)
+        return
+      }
       emit(t)
-      if (t >= totalRef.current) {
+      if (t >= total) {
         setTimeMs(t)
         setPlaying(false)
         return

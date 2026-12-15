@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { usePlayback } from '../../src/playback/usePlayback'
 
 describe('usePlayback', () => {
@@ -64,5 +64,44 @@ describe('usePlayback autoplay', () => {
     } finally {
       window.matchMedia = original
     }
+  })
+})
+
+describe('usePlayback looping', () => {
+  let queue: FrameRequestCallback[] = []
+  const frame = (now: number) => {
+    const cbs = queue
+    queue = []
+    act(() => cbs.forEach((cb) => cb(now)))
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stubRaf() {
+    queue = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => queue.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+  }
+
+  it('stops at the end without loop', () => {
+    stubRaf()
+    const { result } = renderHook(() => usePlayback(150))
+    act(() => result.current.play())
+    frame(0)
+    frame(100)
+    frame(200)
+    expect(result.current.playing).toBe(false)
+    expect(result.current.timeMs).toBe(150)
+  })
+
+  it('wraps to the start with loop and keeps playing', () => {
+    stubRaf()
+    const { result } = renderHook(() => usePlayback(150, { loop: true }))
+    act(() => result.current.play())
+    frame(0)
+    frame(100)
+    frame(200)
+    expect(result.current.playing).toBe(true)
+    expect(result.current.clock.time()).toBe(50)
   })
 })

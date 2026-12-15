@@ -18,7 +18,7 @@ export interface StageProps {
   clock: PlaybackClock
   highlightIndex?: number
   hint: string
-  onLandingDrag(landing: Landing): void
+  onLandingDrag?(landing: Landing): void
   children?: ReactNode
 }
 

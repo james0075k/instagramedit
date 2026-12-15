@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { trackEvent } from './api/client'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DropOverlay } from './components/DropOverlay'
@@ -8,6 +8,7 @@ import { ExportProgress } from './components/ExportProgress'
 import { FormatPicker } from './components/FormatPicker'
 import { Panel } from './components/Panel'
 import { PhotosPanel } from './components/PhotosPanel'
+import { PhoneDock } from './components/PhoneDock'
 import { PlaybackBar } from './components/PlaybackBar'
 import { Sidebar } from './components/Sidebar'
 import { Stage } from './components/Stage'
@@ -17,9 +18,11 @@ import { TopBar } from './components/TopBar'
 import { revealGroup, revealItem } from './components/reveal'
 import { MIN_PHOTOS } from './config/site'
 import { useEditor } from './editor/useEditor'
+import { useCan4k } from './export/useCan4k'
 import { useExport } from './export/useExport'
 import { FollowGateModal } from './gate/FollowGateModal'
 import { useFollowGate } from './gate/useFollowGate'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { loadPhotos } from './photos/load'
 import { useSamples } from './photos/useSamples'
 import { rejectionMessage, validateFiles } from './photos/validate'
@@ -40,14 +43,19 @@ export default function App() {
   const n = photos.length
   const totalMs = totalDurationMs(n, settings.durationScale)
   const onlySamples = n > 0 && photos.every((p) => p.sample)
-  const playback = usePlayback(totalMs, { autoplay: samples !== null && onlySamples })
+  // Until the user touches anything, the samples loop so the landing page always shows the effect.
+  const [interacted, setInteracted] = useState(false)
+  const playback = usePlayback(totalMs, {
+    autoplay: samples !== null && onlySamples,
+    loop: onlySamples && !interacted && !reducedMotion(),
+  })
+  const phone = useMediaQuery('(max-width: 640px)')
   const { pause, seek, play } = playback
 
   const [status, setStatus] = useState<StatusMessage | null>(null)
   const announce = useCallback((text: string) => setStatus((s) => ({ id: (s?.id ?? 0) + 1, text })), [])
   const [importing, setImporting] = useState(false)
   const [gateOpen, setGateOpen] = useState(false)
-  const [can4k, setCan4k] = useState(false)
   const { unlocked } = useFollowGate()
   const exp = useExport({ photos, settings, dispatch, announce })
 
@@ -57,23 +65,7 @@ export default function App() {
     // Only when the samples arrive.
   }, [samples])
 
-  const qualityRef = useRef(settings.quality)
-  qualityRef.current = settings.quality
-  useEffect(() => {
-    let active = true
-    // Loads the encoder chunk after first paint, not in the main bundle.
-    void import('./export/exportVideo')
-      .then((m) => m.canExportQuality('4k', settings.format))
-      .catch(() => false)
-      .then((ok) => {
-        if (!active) return
-        setCan4k(ok)
-        if (!ok && qualityRef.current === '4k') dispatch({ type: 'setSettings', patch: { quality: 'hd' } })
-      })
-    return () => {
-      active = false
-    }
-  }, [settings.format, dispatch])
+  const can4k = useCan4k(settings.format, settings.quality, dispatch)
 
   const selectedIndex = photos.findIndex((p) => p.id === selectedId)
   const highlightIndex = selectedIndex >= 0 && selectedIndex < n - 1 ? selectedIndex : undefined
@@ -98,6 +90,8 @@ export default function App() {
       const loaded = await loadPhotos(accepted, existing)
       if (loaded.photos.length > 0) {
         dispatch({ type: 'add', photos: loaded.photos })
+        // No selection after an import, so the selection effect cannot pause the replay below.
+        dispatch({ type: 'select', id: null })
         trackEvent('upload', { photos: loaded.photos.length })
         seek(0)
         if (!reducedMotion()) play()
@@ -142,7 +136,8 @@ export default function App() {
   }
 
   function dragLanding(landing: Landing) {
-    if (highlightIndex === undefined) return
+    if (highlightIndex === undefined || exporting) return
+    setInteracted(true)
     dispatch({ type: 'setLanding', id: photos[highlightIndex].id, landing })
     if (playback.playing) {
       pause()
@@ -151,7 +146,7 @@ export default function App() {
   }
 
   function download() {
-    if (n < MIN_PHOTOS || exporting) return
+    if (n < MIN_PHOTOS || exporting || importing) return
     if (unlocked || exp.hasCached()) {
       pause()
       void exp.start()
@@ -172,11 +167,29 @@ export default function App() {
             : ''
 
   const locked = exporting || importing
+  const downloadDisabled = n < MIN_PHOTOS || locked
+
+  const playbackBar = (
+    <PlaybackBar
+      playing={playback.playing}
+      totalMs={totalMs}
+      clock={playback.clock}
+      disabled={n === 0}
+      onToggle={() => {
+        setInteracted(true)
+        playback.toggle()
+      }}
+      onSeek={(ms) => {
+        setInteracted(true)
+        seek(ms)
+      }}
+    />
+  )
 
   return (
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
-      <TopBar onDownload={download} downloadDisabled={n < MIN_PHOTOS || locked} downloadLabel="Download video" />
+      <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadLabel="Download video" />
       <motion.main className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
         <Sidebar>
           <PhotosPanel
@@ -184,10 +197,13 @@ export default function App() {
             selectedId={selectedId}
             disabled={exporting}
             busy={importing}
-            canResetSamples={!!samples && samples.length > 0 && !onlySamples && n > 0}
+            canResetSamples={!!samples && samples.length > 0 && !onlySamples}
             onFiles={(files) => void addFiles(files)}
             onReplaceFile={(file) => void replaceFile(file)}
-            onSelect={(id) => dispatch({ type: 'select', id })}
+            onSelect={(id) => {
+              setInteracted(true)
+              dispatch({ type: 'select', id })
+            }}
             onReorder={(from, to) => dispatch({ type: 'reorder', from, to })}
             onMove={(delta) => selectedId && dispatch({ type: 'move', id: selectedId, delta })}
             onRemove={removeSelected}
@@ -207,7 +223,7 @@ export default function App() {
           </Panel>
         </Sidebar>
         <Stage
-          ready={samples !== null}
+          ready={samples !== null || n > 0}
           photos={photos}
           settings={settings}
           timeMs={playback.timeMs}
@@ -215,18 +231,9 @@ export default function App() {
           clock={playback.clock}
           highlightIndex={highlightIndex}
           hint={hint}
-          onLandingDrag={dragLanding}
+          onLandingDrag={exporting ? undefined : dragLanding}
         >
-          <motion.div variants={revealItem} className={styles.dock}>
-            <PlaybackBar
-              playing={playback.playing}
-              totalMs={totalMs}
-              clock={playback.clock}
-              disabled={n === 0}
-              onToggle={playback.toggle}
-              onSeek={seek}
-            />
-          </motion.div>
+          {!phone && <motion.div variants={revealItem}>{playbackBar}</motion.div>}
           <Panel title="Video" className={styles.settings}>
             <FormatPicker
               format={settings.format}
@@ -245,8 +252,13 @@ export default function App() {
           </Panel>
         </Stage>
       </motion.main>
+      {phone && (
+        <PhoneDock downloadDisabled={downloadDisabled} onDownload={download}>
+          {playbackBar}
+        </PhoneDock>
+      )}
       <StatusRegion message={status} />
-      <DropOverlay disabled={locked} onFiles={(files) => void addFiles(files)} />
+      <DropOverlay disabled={locked || gateOpen} onFiles={(files) => void addFiles(files)} />
       <AnimatePresence>
         {exp.progress !== null && <ExportProgress key="export" progress={exp.progress} onCancel={exp.cancel} />}
       </AnimatePresence>
@@ -254,6 +266,7 @@ export default function App() {
         open={gateOpen}
         onClose={() => setGateOpen(false)}
         onDownload={() => {
+          if (importing || exporting) return
           setGateOpen(false)
           pause()
           void exp.start()
