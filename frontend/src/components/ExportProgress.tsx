@@ -1,6 +1,7 @@
 import { m } from 'motion/react'
 import { X } from 'lucide-react'
 import { Button } from './Button'
+import { useMotionExit, useMotionInitial } from './motionAvailability'
 import styles from './ExportProgress.module.css'
 
 export interface ExportProgressProps {
@@ -14,15 +15,17 @@ const CIRC = 2 * Math.PI * R
 
 /** Glass card with a progress ring, percent and Cancel, shown while a video is being made. */
 export function ExportProgress({ progress, onCancel }: ExportProgressProps) {
+  const initial = useMotionInitial({ opacity: 0, y: 24, scale: 0.96 })
+  const exit = useMotionExit({ opacity: 0, y: 16, scale: 0.98 })
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
   return (
     <m.div
       role="group"
       aria-label="Making your video"
       className={`${styles.card} glass-strong`}
-      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      initial={initial}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, scale: 0.98 }}
+      exit={exit}
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
     >
       <div

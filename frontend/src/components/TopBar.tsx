@@ -2,6 +2,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Download, Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme, type ThemeChoice } from '../theme/useTheme'
 import { Button } from './Button'
+import { useMotionExit, useMotionInitial } from './motionAvailability'
 import styles from './TopBar.module.css'
 
 export interface TopBarProps {
@@ -22,6 +23,8 @@ const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const
 export function TopBar({ onDownload, downloadDisabled, downloadBusy, downloadLabel }: TopBarProps) {
   const { choice, setChoice } = useTheme()
   const reduceMotion = useReducedMotion()
+  const iconInitial = useMotionInitial(reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.7 })
+  const iconExit = useMotionExit(reduceMotion ? undefined : { opacity: 0, rotate: 45, scale: 0.7 })
   const next = NEXT_CHOICE[choice]
   const Icon = THEME_ICON[choice]
 
@@ -41,9 +44,9 @@ export function TopBar({ onDownload, downloadDisabled, downloadBusy, downloadLab
             <m.span
               key={choice}
               className={styles.themeIcon}
-              initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.7 }}
+              initial={iconInitial}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0, rotate: 45, scale: 0.7 }}
+              exit={iconExit}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <Icon aria-hidden="true" />

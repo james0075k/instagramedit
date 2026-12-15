@@ -21,6 +21,8 @@ import { useEditor } from './editor/useEditor'
 import { useCan4k } from './export/useCan4k'
 import { useExport } from './export/useExport'
 import { whenIdle } from './photos/idle'
+import { GateBoundary } from './gate/GateBoundary'
+import { MotionAvailableContext } from './components/motionAvailability'
 import { useFollowGate } from './gate/useFollowGate'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { loadPhotos } from './photos/load'
@@ -36,8 +38,18 @@ const NO_PHOTOS: Photo[] = []
 const reducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const loadGate = () => import('./gate/FollowGateModal').then((mod) => ({ default: mod.FollowGateModal }))
+const importGate = () => import('./gate/FollowGateModal').then((mod) => ({ default: mod.FollowGateModal }))
+let gateLoad: ReturnType<typeof importGate> | undefined
+/** Loads the follow gate chunk, retrying once; a failed load is forgotten so the next click can try again. */
+const loadGate = () =>
+  (gateLoad ??= importGate()
+    .catch(() => importGate())
+    .catch((error: unknown) => {
+      gateLoad = undefined
+      throw error
+    }))
 const FollowGateModal = lazy(loadGate)
+const GATE_ERROR = 'Could not open the download step. Please check your connection and try again.'
 
 const FEATURES_TIMEOUT_MS = 8000
 const NO_FEATURES = {} as unknown as FeatureBundle
@@ -182,9 +194,19 @@ export default function App() {
       pause()
       void exp.start()
     } else {
+      if (gatePending) return
       setGatePending(true)
-      void loadGate().finally(() => setGatePending(false))
-      setGateOpen(true)
+      // Open the gate only once its chunk is in hand, so a failed load never leaves a dead modal.
+      loadGate().then(
+        () => {
+          setGatePending(false)
+          setGateOpen(true)
+        },
+        () => {
+          setGatePending(false)
+          announce(GATE_ERROR)
+        },
+      )
     }
   }
 
@@ -220,6 +242,7 @@ export default function App() {
   )
 
   return (
+    <MotionAvailableContext.Provider value={!motionOff}>
     <LazyMotion features={loadMotionFeatures}>
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
@@ -303,6 +326,7 @@ export default function App() {
         {exp.progress !== null && <ExportProgress key="export" progress={exp.progress} onCancel={exp.cancel} />}
       </AnimatePresence>
       {gateSeen && (
+      <GateBoundary onError={() => { setGateOpen(false); setGateSeen(false); announce(GATE_ERROR) }}>
       <Suspense fallback={null}>
       <FollowGateModal
         open={gateOpen}
@@ -315,8 +339,10 @@ export default function App() {
         }}
       />
       </Suspense>
+      </GateBoundary>
       )}
     </MotionConfig>
     </LazyMotion>
+    </MotionAvailableContext.Provider>
   )
 }

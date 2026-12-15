@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { trackEvent } from '../api/client'
+import { useMotionInitial } from '../components/motionAvailability'
 import { Button } from '../components/Button'
 import { InstagramIcon } from '../components/InstagramIcon'
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../config/site'
@@ -60,6 +61,8 @@ export function FollowGateModal({ open, onClose, onDownload }: FollowGateModalPr
     }
   }, [open])
 
+  const initial = useMotionInitial(reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 })
+
   if (!open) return null
 
   function handleFollow() {
@@ -68,7 +71,6 @@ export function FollowGateModal({ open, onClose, onDownload }: FollowGateModalPr
     trackEvent('follow_click')
   }
 
-  const initial = reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }
   const animate = reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }
 
   return createPortal(
