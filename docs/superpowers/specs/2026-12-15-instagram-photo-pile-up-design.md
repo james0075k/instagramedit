@@ -126,7 +126,7 @@ On mobile the sidebar stacks above the stage. The controls dock into a bottom gl
 
 - Each photo is drawn cover-cropped to fill the frame.
 - The previous photo sits inside the current one as an inset at a user-chosen position (default bottom-right area),
-  at inset scale ~0.14, with a thin white border and soft shadow so the "pile" reads as stacked prints.
+  at inset scale ~0.14, with no border and no shadow (owner feedback round 1: "no fade and no frame", matching the reference sample).
 - Timeline per photo: hold, then a camera zoom-out transition where the full-frame photo shrinks into its slot in the
   next photo. Easing: smooth cubic (ease-in-out). Recursive drawing continues until layers become sub-pixel.
 - Auto duration grows with photo count (about 0.9 s per photo, first and last held slightly longer), scaled by the

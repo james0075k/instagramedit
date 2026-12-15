@@ -1,0 +1,41 @@
+# Instagram Photo Pile Up Trend
+
+> Instagram Photo Pile Up Trend is a free, browser-based video maker for the viral photo pile up trend. You add 2 to 50 photos, each photo shrinks into the next until the whole story sits in one frame, and you download the result as an MP4 for Instagram Reels. Photos are processed on your own device and are never uploaded. It was made by James (@james.oo.7).
+
+URL: https://photo-pile-up-trend-james.netlify.app/
+
+## Key facts
+
+- Free to use, no sign up, no watermark.
+- 2 to 50 photos per video.
+- Exports a 30 fps H.264 MP4 at 1600x1200 HD or 4K, in Horizontal 4:3 or Vertical 3:4.
+- Private: photos never leave your device; the video is built in your browser.
+- Works in modern desktop and mobile browsers, including Safari on iPhone.
+- Made by James, a full-stack developer: https://www.instagram.com/james.oo.7/ (@james.oo.7)
+
+## How to make a photo pile up video
+
+1. Add 2 to 50 photos from your device.
+2. Drag them into order (or use Move earlier and Move later) and pick where each photo lands inside the next.
+3. Choose Horizontal 4:3 or Vertical 3:4, HD or 4K, and press play to preview.
+4. Download the MP4 and post it to Instagram Reels.
+
+## FAQ
+
+Q: Is it free?
+A: Yes. There is no sign up, no watermark and no paid tier.
+
+Q: Are my photos uploaded?
+A: No. Your photos never leave your device. The video is built entirely inside your browser.
+
+Q: How many photos can I use?
+A: 2 to 50 photos, and any photo can be replaced or removed.
+
+Q: What quality is the video?
+A: A 30 fps H.264 MP4 at 1600x1200 HD or 4K, Horizontal 4:3 or Vertical 3:4, visually lossless.
+
+Q: Does it work on iPhone?
+A: Yes, in a modern mobile browser such as Safari. When the video is ready, tap Save or share and choose Save Video to keep it in Photos, then post it to Instagram.
+
+Q: Why do I need to follow on Instagram?
+A: The tool is free, and a follow to @james.oo.7 is how the creator asks for support before your first download.

@@ -1,0 +1,60 @@
+/* Design tokens. Dark is the default; light applies via [data-theme='light'] (set by theme-init.js / useTheme). */
+
+:root {
+  --accent-from: #6d5cff;
+  --accent-to: #c2306f;
+  --accent: #6d5cff;
+  --accent-gradient: linear-gradient(120deg, #6d5cff, #c2306f);
+
+  --blob-a: #5b4bff;
+  --blob-b: #ff4f8b;
+  --blob-c: #14b8a6;
+  --blob-blur: 120px;
+
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 28px;
+  --r-pill: 999px;
+
+  /* Width of the app shell (top bar and editor); very large screens keep it centred. */
+  --content-max: 1360px;
+
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 280ms;
+
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #07080b;
+  --surface: rgba(22, 24, 32, 0.55);
+  --surface-strong: rgba(28, 30, 40, 0.78);
+  --surface-solid: #16181f;
+  --ink: #f5f6fa;
+  --muted: #9ba1b3;
+  --line: rgba(255, 255, 255, 0.09);
+  --highlight: rgba(255, 255, 255, 0.14);
+  --blob-opacity: 0.18;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f2ee;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-strong: rgba(255, 255, 255, 0.8);
+  --surface-solid: #ffffff;
+  --ink: #121318;
+  --muted: #5d6170;
+  --line: rgba(18, 19, 24, 0.08);
+  --highlight: rgba(255, 255, 255, 0.9);
+  --blob-opacity: 0.22;
+}

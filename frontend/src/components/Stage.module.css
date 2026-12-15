@@ -1,0 +1,184 @@
+/*
+ * The preview is the hero: the viewer (frame card + playback bar) takes its natural height when the column width
+ * limits it, and is capped to the viewport otherwise, so the preview and its controls always fit on screen together.
+ * The numbers below mirror the card's chrome; App sets --stage-offset per layout.
+ */
+.stage {
+  /* Frame aspect ratio; Stage sets it inline from the chosen format. */
+  --ar: 1.3333;
+  --wrap-pad: 14px;
+  --bd-pad: clamp(10px, 2vw, 24px);
+  /* Card chrome above and below the backdrop: paddings, borders, meta line, hint line and the gaps between them. */
+  --chrome-v: 94px;
+  /* Card and backdrop borders plus the card's side paddings. */
+  --chrome-h: calc(2 * var(--wrap-pad) + 4px);
+  --controls-h: 0px;
+  --stage-offset: 112px;
+  --viewer-min: 320px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Playback bar (60px) and the gap above it. */
+.stage[data-controls] {
+  --controls-h: 74px;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.frameWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: var(--wrap-pad) var(--wrap-pad) 12px;
+  border-radius: var(--r-lg);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Dotted stage backdrop the frame floats on. */
+.backdrop {
+  display: grid;
+  place-items: center;
+  padding: var(--bd-pad);
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px,
+    color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid var(--line);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: var(--ar);
+  width: min(100%, calc(max(240px, 100dvh - 330px) * var(--ar)));
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, #fff 9%, transparent) 50%,
+      transparent 80%
+    )
+    0 0 / 200% 100%,
+    #111318;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: #c9cbd6;
+  font-size: 15px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty svg {
+  width: 34px;
+  height: 34px;
+  opacity: 0.8;
+}
+
+.hint {
+  min-height: 1.5em;
+  margin: 0 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+@supports (container-type: size) {
+  .viewer {
+    height: min(
+      max(var(--viewer-min), 100dvh - var(--stage-offset)),
+      (100cqw - var(--chrome-h) - 2 * var(--bd-pad)) / var(--ar) + 2 * var(--bd-pad) + var(--chrome-v) +
+        var(--controls-h)
+    );
+  }
+
+  .frameWrap,
+  .backdrop {
+    flex: 1 1 0;
+  }
+
+  .backdrop {
+    min-height: 0;
+    container-type: size;
+  }
+
+  .frame {
+    width: min(100cqw, 100cqh * var(--ar));
+  }
+}
+
+@media (max-width: 640px) {
+  .stage {
+    --wrap-pad: 10px;
+    --bd-pad: 10px;
+    /* The hint wraps to two lines on phones. */
+    --chrome-v: 106px;
+    --viewer-min: 220px;
+  }
+
+  .frameWrap {
+    padding: 10px 10px 8px;
+  }
+}
+
+/* Short landscape screens (phones on their side): drop the meta and hint lines to give the frame the height. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .stage {
+    --chrome-v: 32px;
+    --bd-pad: 8px;
+    --viewer-min: 200px;
+  }
+
+  .meta,
+  .hint {
+    display: none;
+  }
+}

@@ -1,0 +1,38 @@
+.dock {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--r-lg);
+}
+
+.playback {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The bar sits inside the dock's glass, so it drops its own. */
+.playback > * {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding-right: 6px;
+}
+
+.download {
+  flex: none;
+  padding: 0 16px;
+}
+
+/* After an export: a full-width first row that opens the share sheet. */
+.share {
+  flex: 1 0 100%;
+}

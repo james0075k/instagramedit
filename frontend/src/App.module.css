@@ -1,0 +1,81 @@
+/*
+ * Desktop: hero and panels in the left column, the stage (preview, playback, video settings) on the right.
+ * Stacked (tablet portrait and phones): hero, then the stage, then the panels.
+ */
+.layout {
+  width: min(var(--content-max), calc(100% - 24px));
+  margin: 20px auto 48px;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'hero stage'
+    'panels stage';
+  align-items: start;
+  gap: 14px 24px;
+}
+
+.layout .hero {
+  grid-area: hero;
+}
+
+.panels {
+  grid-area: panels;
+}
+
+.layout .stage {
+  grid-area: stage;
+  /* Sticky top bar (12px + 62px), the gap above the stage and a little room below the playback bar. */
+  --stage-offset: 112px;
+}
+
+.settings {
+  gap: 18px;
+}
+
+@media (max-width: 1100px) and (min-width: 961px) {
+  .layout {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+    gap: 14px 20px;
+  }
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'hero'
+      'stage'
+      'panels';
+    max-width: 760px;
+    gap: 16px;
+  }
+
+  /* Scrolled to, the stage sits right under the sticky top bar. */
+  .layout .stage {
+    --stage-offset: 100px;
+  }
+}
+
+@media (max-width: 640px) {
+  .layout {
+    width: calc(100% - 20px);
+    margin-top: 14px;
+    gap: 14px;
+    /* Room under the content for the fixed PhoneDock (about 64px plus its 10px gap) and the home indicator. */
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  /* Top bar above, the fixed PhoneDock below. */
+  .layout .stage {
+    --stage-offset: calc(196px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Short landscape screens: the top bar scrolls away (see TopBar), so the stage can use nearly the full height. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .layout .stage {
+    --stage-offset: 24px;
+  }
+}

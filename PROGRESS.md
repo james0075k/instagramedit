@@ -1,0 +1,47 @@
+# Progress
+
+## How to run
+
+- Install: `npm install`
+- Dev (frontend and functions): `npm run dev`
+- Unit tests: `npm test`
+- Typecheck: `npm run typecheck`
+- Backend smoke test: `npx netlify dev` then `curl http://localhost:8888/api/health` (expects `{"status":"ok",...}`; not run in Task 3, dev server did not come up non-interactively)
+- Build: `npm run build`
+- End-to-end tests: `npm run test:e2e`
+- Deploy: `npx netlify deploy --prod` (see Task 14)
+
+## Tasks
+
+- [x] 1. Monorepo scaffold and progress log
+- [x] 2. Backend core
+- [x] 3. Backend functions
+- [x] 4. Timeline, easing and geometry
+- [x] 5. Frame renderer
+- [x] 6. Photo import
+- [x] 7. Editor state
+- [x] 8. Video export
+- [x] 9. Design system, theme and app shell
+- [x] 10. API client and follow gate
+- [x] 11. Editor UI
+- [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 91-93, gate is 95)
+- [x] 13. End-to-end tests
+- [x] Final review fixes (I-1..I-4, M-1, M-2, M-5..M-10, T11, T13)
+- [ ] 14. Deploy to Netlify and hand-off
+- [x] Owner feedback round 1: no frame on nested photos, preview-first responsive layout (fits 1366x768 and 1920x1080 above the fold, e2e responsive.spec.ts), developer card and byline separator fix, frontend/public/_headers (needs a redeploy)
+
+## Next
+
+Task 14: Deploy to Netlify and hand-off (Task 12 still owes mobile Lighthouse performance 95)
+
+## Decisions
+
+Task 11: the editor is verified by unit/component tests and a production build; a hands-on browser pass (real photos, inset drag, HD/4K export, playing the MP4) is still owed and is covered by Task 13 end-to-end tests. The encoder (mediabunny) is lazy-loaded as its own chunk.
+
+Task 12: Lighthouse mobile (vite preview, headless Chrome 159, simulated 4x CPU / slow 4G): started at performance 65; after fix round 1 (idle-deferred gradient-only samples, LazyMotion domMax + lazy ThumbStrip and FollowGateModal, React mounted after the static hero paints via a tiny entry, content-visibility, lighter phone blobs) performance 92-93, accessibility 100, best-practices 100, SEO 100 (FCP 2.2 s, LCP 3.0 s, TBT 20 ms, CLS 0.01-0.05). Remaining cost is web font loading (removing @font-face gave FCP 1.6 s, perf 91 in a diagnostic) plus the simulated React mount. Desktop preset 96+. Run-to-run noise is about 2 points.
+
+Perf pass (2026-12-15, local vite preview, Lighthouse mobile, median of 3): before performance 88 / a11y 100 / BP 100 / SEO 100, TBT 214 ms, LCP 2.96 s, FCP 2.24 s; after performance 99 / 100 / 100 / 100, TBT 40 ms, LCP 1.51 s, FCP 1.51 s, CLS 0.004 (samples and 4K probe in workers, app mounts after first contentful paint, static hero stays the LCP). Live site needs a re-measure after deploy.
+
+Design spec: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.
+
+Task 13: Playwright e2e (chromium + webkit editor flows, Chrome-channel real MP4 export, 1200x1600 / 3.5 s verified). The only console message filtered is the browser's own "404" line for /api/* (absent under vite preview). Windows WebKit lacks OffscreenCanvas, so the app starts empty there and the sample-photo assertions are conditional on that capability.

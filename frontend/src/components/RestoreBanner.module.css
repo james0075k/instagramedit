@@ -1,0 +1,31 @@
+.banner {
+  width: min(var(--content-max), calc(100% - 24px));
+  margin: 12px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 10px 10px 18px;
+  border-radius: var(--r-lg);
+}
+
+.text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .banner {
+    width: calc(100% - 20px);
+    padding-left: 14px;
+  }
+}

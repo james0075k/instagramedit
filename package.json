@@ -1,0 +1,19 @@
+{
+  "name": "instagram-photo-pile-up-trend",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "npm run build -w frontend",
+    "test": "npm test --workspaces",
+    "test:e2e": "npm run test:e2e -w frontend",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "netlify-cli": "^27.29.0"
+  }
+}

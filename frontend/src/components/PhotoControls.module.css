@@ -1,0 +1,18 @@
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.controls > * {
+  width: 100%;
+}
+
+.remove:hover:not(:disabled) {
+  color: #ff8a9b;
+  border-color: color-mix(in srgb, #ff5a72 45%, transparent);
+}
+
+:root[data-theme='light'] .remove:hover:not(:disabled) {
+  color: #b4233a;
+}

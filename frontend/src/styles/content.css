@@ -1,0 +1,345 @@
+/* Static, crawlable content that sits below the app (see index.html). Uses the shared tokens and .glass utility. */
+
+/*
+ * The static hero's subtitle is the page's largest text, so it is its largest contentful paint. It waits for
+ * the Geist file (the same file as the app's font, so one download) instead of painting first in a fallback
+ * font: a fallback-font paint is a little smaller, and the app's own subtitle would then count as a new,
+ * later largest paint. If the file is slow, the fallback shows after the usual short block period.
+ */
+@font-face {
+  font-family: 'Geist Hero';
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Static hero from index.html. Mirrors Sidebar's hero metrics so the swap to the React app does not shift layout. */
+.hero-placeholder {
+  width: min(var(--content-max), calc(100% - 24px));
+  margin: 88px auto 0; /* clears the app's top bar, which mounts later */
+  padding: 8px 4px 6px;
+}
+
+.hero-placeholder > * {
+  max-width: 380px;
+}
+
+.hero-placeholder h1 {
+  margin: 0 0 12px;
+  font-size: clamp(40px, 5.4vw, 54px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.hero-placeholder em {
+  font-style: italic;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.hero-placeholder p {
+  margin: 0 0 14px;
+  font-family: 'Geist Hero', var(--font-ui);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Same metrics as the real byline row and privacy note. */
+.hero-placeholder .hero-placeholder__byline {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+}
+
+.hero-placeholder__credits {
+  display: grid;
+  gap: 12px;
+}
+
+.hero-placeholder .hero-placeholder__privacy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 19px;
+}
+
+/*
+ * The placeholder box matches the app's layout box at every width. If the mounted hero text came out even a
+ * few pixels larger, the browser would count it as a new, later largest paint (LCP waits for the app).
+ */
+@media (max-width: 960px) {
+  .hero-placeholder {
+    max-width: 760px;
+    margin-top: 94px;
+  }
+
+  .hero-placeholder > * {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-placeholder {
+    width: calc(100% - 20px);
+    margin-top: 88px;
+  }
+}
+
+@media (max-width: 960px) and (min-width: 641px) {
+  .hero-placeholder__credits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+  }
+}
+
+.content {
+  position: relative;
+  width: min(820px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 64px 0 8px; /* clears the viewport edge while the app mounts, avoiding a layout shift */
+  display: grid;
+  gap: 16px;
+}
+
+.content__section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 4vw, 32px);
+}
+
+.content__section h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+}
+
+.content__section h3 {
+  margin: 20px 0 6px;
+  font-size: 1.35rem;
+}
+
+.content__section p,
+.content__section li {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.content__section p {
+  margin: 0 0 12px;
+}
+
+.content__section strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.content__section ol,
+.content__section ul {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 8px;
+}
+
+.content__section li::marker {
+  color: var(--accent);
+}
+
+/* Developer card: monogram, name and role, one line about the project, follow actions. */
+.dev-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: clamp(16px, 3vw, 28px);
+  overflow: hidden;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* A soft accent wash in the corner behind the avatar. */
+.dev-card::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.dev-card > * {
+  position: relative;
+}
+
+.dev-card__avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 12vw, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 6.5vw, 46px);
+  font-style: italic;
+  line-height: 1;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 14px 36px color-mix(in srgb, var(--accent) 35%, transparent);
+  user-select: none;
+}
+
+.dev-card__body {
+  min-width: 0;
+}
+
+.content__section .dev-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+  margin: 0;
+  line-height: 1.05;
+}
+
+.dev-card__eyebrow {
+  color: var(--muted);
+}
+
+.dev-card__name {
+  font-style: italic;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.content__section .dev-card__role {
+  margin: 6px 0 12px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.content__section .dev-card__desc {
+  margin: 0 0 18px;
+  max-width: 52ch;
+}
+
+.dev-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.dev-card__follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+
+.dev-card__follow:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.dev-card__handle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: var(--r-sm);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.dev-card__handle:hover {
+  color: var(--ink);
+}
+
+.dev-card__follow:focus-visible,
+.dev-card__handle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 480px) {
+  .dev-card {
+    grid-template-columns: 1fr;
+  }
+
+  .dev-card__follow {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+.content__footer {
+  width: min(820px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 24px 0 calc(48px + env(safe-area-inset-bottom));
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.content__footer p {
+  margin: 0;
+}
+
+.content__footer a {
+  display: inline-block;
+  padding: 12px 4px; /* 44px touch target */
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  /* Leave room for the fixed phone dock. */
+  .content__footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-card__follow,
+  .dev-card__handle {
+    transition: none;
+  }
+
+  .dev-card__follow:hover {
+    transform: none;
+  }
+}

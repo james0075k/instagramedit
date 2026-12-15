@@ -1,0 +1,61 @@
+.bar {
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  margin: 12px auto 0;
+  width: min(var(--content-max), calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--r-lg);
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.wordmark em {
+  font-style: italic;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.themeIcon {
+  display: inline-flex;
+}
+
+/* Short landscape screens: the bar scrolls away with the page so the preview gets the height. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .bar {
+    position: relative;
+    top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar {
+    padding-left: 14px;
+  }
+
+  .wordmark {
+    font-size: 24px;
+  }
+}
