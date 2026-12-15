@@ -173,4 +173,41 @@ describe('netlify headers', () => {
     expect(toml).toContain('camera=(), microphone=(), geolocation=()')
     expect(toml).toContain('public, max-age=31536000, immutable')
   })
+
+  // `netlify deploy --filter frontend` may skip the root netlify.toml, so the
+  // same headers ship in the publish dir as _headers.
+  describe('_headers file', () => {
+    const headers = read('public/_headers')
+    const tomlValue = (name: string, block: string): string => {
+      const section = toml.split('[[headers]]').find((b) => b.includes(`for = "${block}"`))
+      const m = section?.match(new RegExp(`${name} = "([^"]*)"`))
+      if (!m) throw new Error(`${name} missing in netlify.toml for ${block}`)
+      return m[1]
+    }
+    const headerValue = (name: string, block: string): string => {
+      const lines = headers.split(/\r?\n/)
+      const start = lines.findIndex((l) => l.trim() === block)
+      if (start < 0) throw new Error(`${block} missing in _headers`)
+      for (const l of lines.slice(start + 1)) {
+        if (!/^\s/.test(l)) break
+        const t = l.trim()
+        if (t.startsWith(`${name}:`)) return t.slice(name.length + 1).trim()
+      }
+      throw new Error(`${name} missing in _headers for ${block}`)
+    }
+
+    it('carries the same CSP string as netlify.toml', () => {
+      const csp = tomlValue('Content-Security-Policy', '/*')
+      expect(csp).toContain("default-src 'self'")
+      expect(headerValue('Content-Security-Policy', '/*')).toBe(csp)
+    })
+
+    it('carries every other header from netlify.toml', () => {
+      for (const name of ['Strict-Transport-Security', 'Referrer-Policy', 'X-Content-Type-Options', 'Permissions-Policy']) {
+        expect(headerValue(name, '/*')).toBe(tomlValue(name, '/*'))
+      }
+      expect(headerValue('Cache-Control', '/assets/*')).toBe(tomlValue('Cache-Control', '/assets/*'))
+      expect(headers).not.toContain('preload')
+    })
+  })
 })
