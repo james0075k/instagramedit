@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderFrame, HIGHLIGHT_COLOR, type ImageSourceFn, type RenderOptions } from '../../src/render/renderer';
-import { INSET_SCALE, insetRect } from '../../src/render/geometry';
+import { INSET_SCALE, insetRect, zoomFocus } from '../../src/render/geometry';
 import type { Landing } from '../../src/types';
 import { RecordingContext, applyMatrix, fakeImage, type FakeImage } from '../helpers/recordingContext';
 
@@ -9,8 +9,12 @@ const H = 1200;
 
 const opts: RenderOptions = { textLeft: '', textRight: '', fontFamily: 'Geist Variable' };
 
-function makePhotos(n: number, landing: Landing = { x: 80, y: 70 }): { landing: Landing }[] {
-  return Array.from({ length: n }, () => ({ landing: { ...landing } }));
+// Each photo gets a distinct landing unless one is given, so an off-by-one in
+// which photo's landing is used would be caught.
+function makePhotos(n: number, landing?: Landing): { landing: Landing }[] {
+  return Array.from({ length: n }, (_, i) => ({
+    landing: landing ? { ...landing } : { x: (i * 37 + 10) % 100, y: (i * 53 + 20) % 100 },
+  }));
 }
 
 type Req = { index: number; scale: number };
@@ -177,5 +181,54 @@ describe('renderFrame', () => {
     expect(ctx.draws()[0].scale).toBe(1);
     expect(ctx.draws()[0].matrix.e).toBe(0);
     expect(ctx.imageSmoothingQuality).toBe('high');
+  });
+  it('places each inset at insetRect of the previous photo (distinct landings)', () => {
+    const ctx = new RecordingContext();
+    const photos = makePhotos(3);
+    expect(photos[0].landing).not.toEqual(photos[1].landing);
+    renderFrame(ctx.asContext(), W, H, photos, makeSource().fn, { index: 2, progress: 1 }, opts);
+    const r1 = insetRect(photos[1].landing, W, H);
+    const r0 = insetRect(photos[0].landing, W, H);
+    expect(ctx.translates()).toEqual([[r1.x, r1.y], [r0.x, r0.y]]);
+    const [, d1, d0] = ctx.draws();
+    expect(d1.matrix.e).toBeCloseTo(r1.x, 9);
+    expect(d1.matrix.f).toBeCloseTo(r1.y, 9);
+    expect(d0.matrix.e).toBeCloseTo(r1.x + INSET_SCALE * r0.x, 9);
+    expect(d0.matrix.f).toBeCloseTo(r1.y + INSET_SCALE * r0.y, 9);
+  });
+
+  it('focuses the camera on the landing of photos[index-1]', () => {
+    const ctx = new RecordingContext();
+    const photos = makePhotos(3);
+    renderFrame(ctx.asContext(), W, H, photos, makeSource().fn, { index: 2, progress: 0.4 }, opts);
+    const { fx, fy } = zoomFocus(photos[1].landing, W, H);
+    const t = ctx.translates();
+    expect(t[0]).toEqual([fx, fy]);
+    expect(t[1]).toEqual([-fx, -fy]);
+    const r1 = insetRect(photos[1].landing, W, H);
+    expect(t[2]).toEqual([r1.x, r1.y]);
+  });
+
+  it('caps the print shadow blur at W*0.02 during the zoom start', () => {
+    const ctx = new RecordingContext();
+    renderFrame(ctx.asContext(), W, H, makePhotos(3), makeSource().fn, { index: 2, progress: 0 }, opts);
+    const blurs = ctx.fills().map((f) => f.shadowBlur).filter((b) => b > 0);
+    expect(blurs.length).toBeGreaterThan(0);
+    for (const b of blurs) expect(b).toBeLessThanOrEqual(W * 0.02 + 1e-9);
+    expect(blurs[0]).toBeCloseTo(W * 0.02, 9);
+  });
+
+  it('restores the save stack when getImage throws', () => {
+    const ctx = new RecordingContext();
+    let calls = 0;
+    const throwing = ((_i: number, _s: number) => {
+      calls += 1;
+      if (calls === 3) throw new Error('decode failed');
+      return fakeImage(1600, 1200);
+    }) as unknown as ImageSourceFn;
+    expect(() =>
+      renderFrame(ctx.asContext(), W, H, makePhotos(3), throwing, { index: 2, progress: 0.5 }, opts),
+    ).toThrow('decode failed');
+    expect(ctx.depth).toBe(0);
   });
 });

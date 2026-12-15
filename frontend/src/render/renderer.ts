@@ -70,58 +70,65 @@ export function renderFrame(
   const top = Math.min(Math.max(0, Math.floor(state.index)), photos.length - 1);
 
   // 2. Camera: log-space zoom from the previous photo's inset to the full frame.
+  // Everything up to the captions runs in try/finally so the save stack is
+  // always unwound, even if getImage throws.
   ctx.save();
-  let cameraScale = 1;
-  if (top > 0 && state.progress < 1) {
-    const p = Math.max(0, state.progress);
-    cameraScale = (1 / INSET_SCALE) ** (1 - p);
-    const { fx, fy } = zoomFocus(photos[top - 1].landing, W, H);
-    ctx.translate(fx, fy);
-    ctx.scale(cameraScale, cameraScale);
-    ctx.translate(-fx, -fy);
-  }
-
-  // 3. Layers, outer first. Each inset is drawn in the parent's scaled space,
-  // so border and shadow shrink with depth. Iterative: the depth ends once a
-  // layer would be under MIN_LAYER_PX wide.
-  const border = W * BORDER_RATIO;
   let saves = 0;
-  let i = top;
-  let scale = cameraScale;
-  for (;;) {
-    const img = getImage(i, scale);
-    const c = coverRect(img.width, img.height, W, H);
-    ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, W, H);
+  try {
+    let cameraScale = 1;
+    if (top > 0 && state.progress < 1) {
+      const p = Math.max(0, state.progress);
+      cameraScale = (1 / INSET_SCALE) ** (1 - p);
+      const { fx, fy } = zoomFocus(photos[top - 1].landing, W, H);
+      ctx.translate(fx, fy);
+      ctx.scale(cameraScale, cameraScale);
+      ctx.translate(-fx, -fy);
+    }
 
-    if (i === 0 || W * scale * INSET_SCALE < MIN_LAYER_PX) break;
+    // 3. Layers, outer first. Each inset is drawn in the parent's scaled space,
+    // so border and shadow shrink with depth. Iterative: the depth ends once a
+    // layer would be under MIN_LAYER_PX wide.
+    const border = W * BORDER_RATIO;
+    let i = top;
+    let scale = cameraScale;
+    for (;;) {
+      const img = getImage(i, scale);
+      const c = coverRect(img.width, img.height, W, H);
+      ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, W, H);
 
-    const r = insetRect(photos[i - 1].landing, W, H);
-    ctx.save();
-    saves++;
-    ctx.translate(r.x, r.y);
-    ctx.scale(INSET_SCALE, INSET_SCALE);
-    // Print card with drop shadow. Canvas shadows ignore the transform, so
-    // the blur is scaled by the parent's on-screen scale to keep proportion.
-    ctx.shadowColor = SHADOW_COLOR;
-    ctx.shadowBlur = W * SHADOW_RATIO * scale;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-border, -border, W + 2 * border, H + 2 * border);
-    clearShadow(ctx);
+      if (i === 0 || W * scale * INSET_SCALE < MIN_LAYER_PX) break;
 
-    i -= 1;
-    scale *= INSET_SCALE;
+      const r = insetRect(photos[i - 1].landing, W, H);
+      ctx.save();
+      saves++;
+      ctx.translate(r.x, r.y);
+      ctx.scale(INSET_SCALE, INSET_SCALE);
+      // Print card with drop shadow. Canvas shadows ignore the transform, so
+      // the blur is scaled by the parent's on-screen scale to keep proportion,
+      // capped at W*SHADOW_RATIO so the zoom start (k ~ 7) stays cheap.
+      ctx.shadowColor = SHADOW_COLOR;
+      ctx.shadowBlur = Math.min(W * SHADOW_RATIO * scale, W * SHADOW_RATIO);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-border, -border, W + 2 * border, H + 2 * border);
+      clearShadow(ctx);
+
+      i -= 1;
+      scale *= INSET_SCALE;
+    }
+    for (; saves > 0; saves--) ctx.restore();
+
+    // 4. Preview-only highlight of the inset that just landed (camera space).
+    if (opts.highlightIndex !== undefined && top > 0 && opts.highlightIndex === top - 1) {
+      const r = insetRect(photos[top - 1].landing, W, H);
+      const b = border * INSET_SCALE;
+      ctx.strokeStyle = HIGHLIGHT_COLOR;
+      ctx.lineWidth = 2 / cameraScale;
+      ctx.strokeRect(r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b);
+    }
+  } finally {
+    for (; saves > 0; saves--) ctx.restore();
+    ctx.restore();
   }
-  while (saves-- > 0) ctx.restore();
-
-  // 4. Preview-only highlight of the inset that just landed (camera space).
-  if (opts.highlightIndex !== undefined && top > 0 && opts.highlightIndex === top - 1) {
-    const r = insetRect(photos[top - 1].landing, W, H);
-    const b = border * INSET_SCALE;
-    ctx.strokeStyle = HIGHLIGHT_COLOR;
-    ctx.lineWidth = 2 / cameraScale;
-    ctx.strokeRect(r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b);
-  }
-  ctx.restore();
 
   // 5. Captions in device space.
   ctx.setTransform(1, 0, 0, 1, 0, 0);

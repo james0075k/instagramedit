@@ -20,7 +20,7 @@ export type Call =
   | { op: 'save' }
   | { op: 'restore' }
   | { op: 'setTransform'; args: number[] }
-  | { op: 'fillRect'; args: number[]; fillStyle: string; scale: number }
+  | { op: 'fillRect'; args: number[]; fillStyle: string; shadowBlur: number; scale: number }
   | { op: 'clearRect'; args: number[] }
   | { op: 'strokeRect'; args: number[]; strokeStyle: string; lineWidth: number; scale: number }
   | { op: 'fillText'; args: [string, number, number]; font: string; textAlign: string; scale: number };
@@ -152,7 +152,13 @@ export class RecordingContext {
   }
 
   fillRect(...args: number[]): void {
-    this.calls.push({ op: 'fillRect', args, fillStyle: this.s.fillStyle, scale: this.currentScale });
+    this.calls.push({
+      op: 'fillRect',
+      args,
+      fillStyle: this.s.fillStyle,
+      shadowBlur: this.s.shadowBlur,
+      scale: this.currentScale,
+    });
   }
 
   strokeRect(...args: number[]): void {
@@ -192,6 +198,14 @@ export class RecordingContext {
 
   texts(): Extract<Call, { op: 'fillText' }>[] {
     return this.calls.flatMap((c) => (c.op === 'fillText' ? [c] : []));
+  }
+
+  fills(): Extract<Call, { op: 'fillRect' }>[] {
+    return this.calls.flatMap((c) => (c.op === 'fillRect' ? [c] : []));
+  }
+
+  translates(): [number, number][] {
+    return this.calls.flatMap((c) => (c.op === 'translate' ? [c.args] : []));
   }
 
   strokes(): Extract<Call, { op: 'strokeRect' }>[] {
