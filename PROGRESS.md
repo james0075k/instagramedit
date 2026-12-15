@@ -13,7 +13,7 @@
 ## Tasks
 
 - [x] 1. Monorepo scaffold and progress log
-- [ ] 2. Backend core
+- [x] 2. Backend core
 - [ ] 3. Backend functions
 - [ ] 4. Timeline, easing and geometry
 - [ ] 5. Frame renderer
@@ -29,7 +29,7 @@
 
 ## Next
 
-Task 2: Backend core
+Task 3: Backend functions
 
 ## Decisions
 
