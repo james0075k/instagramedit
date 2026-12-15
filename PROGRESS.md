@@ -17,7 +17,7 @@
 - [x] 2. Backend core
 - [x] 3. Backend functions
 - [x] 4. Timeline, easing and geometry
-- [ ] 5. Frame renderer
+- [x] 5. Frame renderer
 - [ ] 6. Photo import
 - [ ] 7. Editor state
 - [ ] 8. Video export
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 5: Frame renderer
+Task 6: Photo import
 
 ## Decisions
 

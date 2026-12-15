@@ -1,0 +1,147 @@
+import type { FrameState, Photo } from '../types';
+import { INSET_SCALE, coverRect, insetRect, zoomFocus } from './geometry';
+
+/**
+ * Returns the image for photo `index`. `onScreenScale` is the layer's size
+ * relative to the frame (1 = full frame, camera zoom included), so callers can
+ * pick a full-resolution or preview source.
+ */
+export type ImageSourceFn = (
+  index: number,
+  onScreenScale: number,
+) => CanvasImageSource & { width: number; height: number };
+
+export type RenderOptions = {
+  textLeft: string;
+  textRight: string;
+  fontFamily: string;
+  /** Preview only: outline the inset of this photo when it is `index - 1`. */
+  highlightIndex?: number;
+};
+
+export const HIGHLIGHT_COLOR = '#8b7bff';
+
+/** Layers narrower than this (in device pixels) are not drawn. */
+const MIN_LAYER_PX = 1.5;
+const BORDER_RATIO = 0.012;
+const SHADOW_RATIO = 0.02;
+const SHADOW_COLOR = 'rgba(0,0,0,.35)';
+const TEXT_SIZE_RATIO = 0.06;
+const TEXT_PAD_RATIO = 0.04;
+
+type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+function fontString(px: number, family: string): string {
+  const fam = /["',]/.test(family) ? family : `"${family}"`;
+  return `${px}px ${fam}`;
+}
+
+function clearShadow(ctx: Ctx2D): void {
+  ctx.shadowColor = 'rgba(0,0,0,0)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+/**
+ * Draws one frame of the pile-up. Shared by the live preview and the export,
+ * so both produce identical pixels for the same state.
+ */
+export function renderFrame(
+  ctx: Ctx2D,
+  W: number,
+  H: number,
+  photos: Pick<Photo, 'landing'>[],
+  getImage: ImageSourceFn,
+  state: FrameState,
+  opts: RenderOptions,
+): void {
+  // 1. Known state, cleared to black.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  clearShadow(ctx);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  if (photos.length === 0) return;
+  const top = Math.min(Math.max(0, Math.floor(state.index)), photos.length - 1);
+
+  // 2. Camera: log-space zoom from the previous photo's inset to the full frame.
+  ctx.save();
+  let cameraScale = 1;
+  if (top > 0 && state.progress < 1) {
+    const p = Math.max(0, state.progress);
+    cameraScale = (1 / INSET_SCALE) ** (1 - p);
+    const { fx, fy } = zoomFocus(photos[top - 1].landing, W, H);
+    ctx.translate(fx, fy);
+    ctx.scale(cameraScale, cameraScale);
+    ctx.translate(-fx, -fy);
+  }
+
+  // 3. Layers, outer first. Each inset is drawn in the parent's scaled space,
+  // so border and shadow shrink with depth. Iterative: the depth ends once a
+  // layer would be under MIN_LAYER_PX wide.
+  const border = W * BORDER_RATIO;
+  let saves = 0;
+  let i = top;
+  let scale = cameraScale;
+  for (;;) {
+    const img = getImage(i, scale);
+    const c = coverRect(img.width, img.height, W, H);
+    ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, W, H);
+
+    if (i === 0 || W * scale * INSET_SCALE < MIN_LAYER_PX) break;
+
+    const r = insetRect(photos[i - 1].landing, W, H);
+    ctx.save();
+    saves++;
+    ctx.translate(r.x, r.y);
+    ctx.scale(INSET_SCALE, INSET_SCALE);
+    // Print card with drop shadow. Canvas shadows ignore the transform, so
+    // the blur is scaled by the parent's on-screen scale to keep proportion.
+    ctx.shadowColor = SHADOW_COLOR;
+    ctx.shadowBlur = W * SHADOW_RATIO * scale;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-border, -border, W + 2 * border, H + 2 * border);
+    clearShadow(ctx);
+
+    i -= 1;
+    scale *= INSET_SCALE;
+  }
+  while (saves-- > 0) ctx.restore();
+
+  // 4. Preview-only highlight of the inset that just landed (camera space).
+  if (opts.highlightIndex !== undefined && top > 0 && opts.highlightIndex === top - 1) {
+    const r = insetRect(photos[top - 1].landing, W, H);
+    const b = border * INSET_SCALE;
+    ctx.strokeStyle = HIGHLIGHT_COLOR;
+    ctx.lineWidth = 2 / cameraScale;
+    ctx.strokeRect(r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b);
+  }
+  ctx.restore();
+
+  // 5. Captions in device space.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (opts.textLeft || opts.textRight) {
+    const pad = W * TEXT_PAD_RATIO;
+    ctx.save();
+    ctx.font = fontString(Math.round(H * TEXT_SIZE_RATIO), opts.fontFamily);
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,.45)';
+    ctx.shadowBlur = H * 0.02;
+    ctx.shadowOffsetY = H * 0.003;
+    if (opts.textLeft) {
+      ctx.textAlign = 'left';
+      ctx.fillText(opts.textLeft, pad, H - pad);
+    }
+    if (opts.textRight) {
+      ctx.textAlign = 'right';
+      ctx.fillText(opts.textRight, W - pad, H - pad);
+    }
+    ctx.restore();
+  }
+}
