@@ -16,7 +16,7 @@
 - [x] 1. Monorepo scaffold and progress log
 - [x] 2. Backend core
 - [x] 3. Backend functions
-- [ ] 4. Timeline, easing and geometry
+- [x] 4. Timeline, easing and geometry
 - [ ] 5. Frame renderer
 - [ ] 6. Photo import
 - [ ] 7. Editor state
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 4: Timeline, easing and geometry
+Task 5: Frame renderer
 
 ## Decisions
 
