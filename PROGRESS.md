@@ -24,15 +24,15 @@
 - [x] 9. Design system, theme and app shell
 - [x] 10. API client and follow gate
 - [x] 11. Editor UI
-- [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 91-93, gate is 95)
+- [x] 12. SEO, GEO, content and headers
 - [x] 13. End-to-end tests
 - [x] Final review fixes (I-1..I-4, M-1, M-2, M-5..M-10, T11, T13)
-- [ ] 14. Deploy to Netlify and hand-off
-- [x] Owner feedback round 1: no frame on nested photos, preview-first responsive layout (fits 1366x768 and 1920x1080 above the fold, e2e responsive.spec.ts), developer card and byline separator fix, frontend/public/_headers (needs a redeploy)
+- [x] 14. Deploy to Netlify and hand-off (live at https://photo-pile-up-trend-james.netlify.app; live mobile Lighthouse 95, a11y 100, BP 93, SEO 100)
+- [x] Owner feedback round 1: no frame on nested photos, preview-first responsive layout (fits 1366x768 and 1920x1080 above the fold, e2e responsive.spec.ts), developer card and byline separator fix, frontend/public/_headers (deployed)
 
 ## Next
 
-Task 14: Deploy to Netlify and hand-off (Task 12 still owes mobile Lighthouse performance 95)
+All tasks done and deployed. Optional: turn off the Netlify toolbar (its injected script is blocked by our CSP, best-practices 93); real iPhone test with 30-50 photos and a 4K export.
 
 ## Decisions
 
