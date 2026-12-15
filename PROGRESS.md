@@ -19,7 +19,7 @@
 - [x] 4. Timeline, easing and geometry
 - [x] 5. Frame renderer
 - [x] 6. Photo import
-- [ ] 7. Editor state
+- [x] 7. Editor state
 - [ ] 8. Video export
 - [ ] 9. Design system, theme and app shell
 - [ ] 10. API client and follow gate
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 7: Editor state
+Task 8: Video export
 
 ## Decisions
 
