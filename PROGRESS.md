@@ -22,7 +22,7 @@
 - [x] 7. Editor state
 - [x] 8. Video export
 - [x] 9. Design system, theme and app shell
-- [ ] 10. API client and follow gate
+- [x] 10. API client and follow gate
 - [ ] 11. Editor UI
 - [ ] 12. SEO, GEO, content and headers
 - [ ] 13. End-to-end tests
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 10: API client and follow gate
+Task 11: Editor UI
 
 ## Decisions
 

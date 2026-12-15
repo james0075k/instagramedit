@@ -1,0 +1,93 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 5, 8, 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.card {
+  width: min(440px, 100%);
+  padding: 32px 28px 24px;
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.text {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+}
+
+.follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  background: var(--surface-strong);
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.follow svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.follow:hover {
+  border-color: var(--accent);
+}
+
+.follow:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Green with AA contrast on both themes. */
+.followed {
+  color: #bbf7d0;
+  background: #0f3d24;
+  border-color: #1f7a48;
+}
+
+:root[data-theme='light'] .followed {
+  color: #0b4f2a;
+  background: #dcfce7;
+  border-color: #16a34a;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
