@@ -28,6 +28,7 @@
 - [x] 13. End-to-end tests
 - [x] Final review fixes (I-1..I-4, M-1, M-2, M-5..M-10, T11, T13)
 - [ ] 14. Deploy to Netlify and hand-off
+- [x] Owner feedback round 1: no frame on nested photos, preview-first responsive layout (fits 1366x768 and 1920x1080 above the fold, e2e responsive.spec.ts), developer card and byline separator fix, frontend/public/_headers (needs a redeploy)
 
 ## Next
 
