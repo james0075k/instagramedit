@@ -2,9 +2,9 @@
 
 :root {
   --accent-from: #6d5cff;
-  --accent-to: #e2498a;
+  --accent-to: #c2306f;
   --accent: #6d5cff;
-  --accent-gradient: linear-gradient(120deg, #6d5cff, #e2498a);
+  --accent-gradient: linear-gradient(120deg, #6d5cff, #c2306f);
 
   --blob-a: #5b4bff;
   --blob-b: #ff4f8b;
