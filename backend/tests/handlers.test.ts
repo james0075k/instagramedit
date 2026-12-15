@@ -75,6 +75,26 @@ describe('handleEvents', () => {
     expect((await d.store.get()).videosCreated).toBe(0)
   })
 
+  it('accepts its own origin on a draft deploy URL', async () => {
+    const d = deps()
+    const draft = 'https://65a1b2c3--instagram-photo-pile-up-trend.netlify.app'
+    const req = new Request(`${draft}/api/events`, {
+      method: 'POST',
+      headers: { origin: draft, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'upload' }),
+    })
+    expect((await handleEvents(req, d)).status).toBe(202)
+  })
+
+  it('accepts a custom domain listed in trustedOrigins', async () => {
+    const d = { ...deps(), trustedOrigins: ['https://photos.example.com'] }
+    const res = await handleEvents(post({ type: 'upload' }, 'https://photos.example.com'), d)
+    expect(res.status).toBe(202)
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://photos.example.com')
+    const bad = await handleEvents(post({ type: 'upload' }, 'https://evil.com'), d)
+    expect(bad.status).toBe(403)
+  })
+
   it('rate limits the 31st request', async () => {
     const d = deps()
     for (let i = 0; i < 30; i++) {
