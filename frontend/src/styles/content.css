@@ -36,12 +36,19 @@
   text-wrap: pretty;
 }
 
-/* Same height as the real byline row. */
-.hero-placeholder p:last-child {
+/* Same metrics as the real byline row and privacy note. */
+.hero-placeholder .hero-placeholder__byline {
   display: flex;
   align-items: center;
   min-height: 32px;
   margin: 0;
+}
+
+.hero-placeholder .hero-placeholder__privacy {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 19px;
 }
 
 @media (max-width: 960px) {
@@ -103,21 +110,153 @@
   color: var(--accent);
 }
 
-.content__follow {
+/* Developer card: monogram, name and role, one line about the project, follow actions. */
+.dev-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: clamp(16px, 3vw, 28px);
+  overflow: hidden;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* A soft accent wash in the corner behind the avatar. */
+.dev-card::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.dev-card > * {
+  position: relative;
+}
+
+.dev-card__avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 12vw, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 6.5vw, 46px);
+  font-style: italic;
+  line-height: 1;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 14px 36px color-mix(in srgb, var(--accent) 35%, transparent);
+  user-select: none;
+}
+
+.dev-card__body {
+  min-width: 0;
+}
+
+.content__section .dev-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+  margin: 0;
+  line-height: 1.05;
+}
+
+.dev-card__eyebrow {
+  color: var(--muted);
+}
+
+.dev-card__name {
+  font-style: italic;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.content__section .dev-card__role {
+  margin: 6px 0 12px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.content__section .dev-card__desc {
+  margin: 0 0 18px;
+  max-width: 52ch;
+}
+
+.dev-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.dev-card__follow {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 20px;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
   border-radius: var(--r-pill);
   background: var(--accent-gradient);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
-  transition: transform var(--dur-fast) var(--ease-out);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
 }
 
-.content__follow:hover {
+.dev-card__follow:hover {
   transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.dev-card__handle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: var(--r-sm);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.dev-card__handle:hover {
+  color: var(--ink);
+}
+
+.dev-card__follow:focus-visible,
+.dev-card__handle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 480px) {
+  .dev-card {
+    grid-template-columns: 1fr;
+  }
+
+  .dev-card__follow {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }
 
 .content__footer {
@@ -146,7 +285,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .content__follow {
+  .dev-card__follow,
+  .dev-card__handle {
     transition: none;
+  }
+
+  .dev-card__follow:hover {
+    transform: none;
   }
 }

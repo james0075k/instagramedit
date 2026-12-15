@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { INSTAGRAM_URL } from '../config/site'
 import { InstagramIcon } from './InstagramIcon'
@@ -25,12 +26,13 @@ export function Sidebar({ children }: SidebarProps) {
             <InstagramIcon />
             Made by James
           </a>
-          <span className={styles.dot} aria-hidden="true" />
-          <span>Your photos never leave your device.</span>
+          {/* The separator renders only together with the badge it separates. */}
+          <StatsBadge before={<span className={styles.dot} aria-hidden="true" data-separator="" />} />
         </p>
-        <div className={styles.stats}>
-          <StatsBadge />
-        </div>
+        <p className={styles.privacy}>
+          <ShieldCheck aria-hidden="true" />
+          Your photos never leave your device.
+        </p>
       </div>
       {children}
     </aside>

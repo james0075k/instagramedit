@@ -90,6 +90,54 @@ describe('index.html body', () => {
   })
 })
 
+describe('developer card', () => {
+  const card = doc.getElementById('james')!.closest('section')!
+  const DESCRIPTION = 'Built this tool end to end: design, in-browser video engine and backend.'
+
+  it('names James, his role and the project in one line', () => {
+    expect(card.querySelector('h2')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Made by James')
+    expect(card.querySelector('.dev-card__name')!.textContent).toBe('James')
+    expect(card.querySelector('.dev-card__role')!.textContent).toBe('Full-stack developer')
+    expect(card.querySelector('.dev-card__desc')!.textContent!.trim()).toBe(DESCRIPTION)
+    expect(card.querySelector('.dev-card__handle')!.textContent!.trim()).toBe('@james.oo.7')
+  })
+
+  it('has a monogram avatar and no external images', () => {
+    const avatar = card.querySelector('.dev-card__avatar')!
+    expect(avatar.textContent!.trim()).toBe('J')
+    expect(avatar.getAttribute('aria-hidden')).toBe('true')
+    expect(card.querySelectorAll('img')).toHaveLength(0)
+  })
+
+  it('has a primary Follow on Instagram button that opens safely in a new tab', () => {
+    const follow = [...card.querySelectorAll('a')].find((a) => a.textContent!.trim() === 'Follow on Instagram')!
+    expect(follow).toBeTruthy()
+    expect(follow.getAttribute('href')).toBe(INSTAGRAM_URL)
+    expect(follow.getAttribute('target')).toBe('_blank')
+    expect(follow.getAttribute('rel')).toBe('noopener noreferrer')
+    for (const a of card.querySelectorAll('a')) {
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+      expect(a.getAttribute('target')).toBe('_blank')
+    }
+  })
+
+  it('footer links Made by James to Instagram', () => {
+    const a = doc.querySelector('footer a')!
+    expect(a.textContent).toBe('Made by James')
+    expect(a.getAttribute('href')).toBe(INSTAGRAM_URL)
+    expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(a.getAttribute('target')).toBe('_blank')
+  })
+
+  it('matches the JSON-LD Person', () => {
+    const p = byType('Person')
+    expect(p.name).toBe('James')
+    expect(p.jobTitle).toBe('Full-stack developer')
+    expect(p.description).toBe(DESCRIPTION)
+    expect(p.alternateName).toBe('@james.oo.7')
+  })
+})
+
 describe('structured data', () => {
   it('contains the required types', () => {
     const types = ld['@graph'].map((n) => n['@type'])

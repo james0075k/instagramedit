@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getStats } from '../api/client'
 import styles from './StatsBadge.module.css'
 
 const MIN_VISIBLE = 100
 
-export function StatsBadge() {
+export interface StatsBadgeProps {
+  /** Rendered just before the badge, and only when the badge itself shows (e.g. a separator). */
+  before?: ReactNode
+}
+
+export function StatsBadge({ before }: StatsBadgeProps = {}) {
   const [count, setCount] = useState<number | null>(null)
 
   useEffect(() => {
@@ -18,5 +23,10 @@ export function StatsBadge() {
   }, [])
 
   if (count === null) return null
-  return <p className={`${styles.badge} glass`}>{new Intl.NumberFormat().format(count)} piles made</p>
+  return (
+    <>
+      {before}
+      <span className={`${styles.badge} glass`}>{new Intl.NumberFormat().format(count)} piles made</span>
+    </>
+  )
 }

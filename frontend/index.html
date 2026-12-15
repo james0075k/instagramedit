@@ -87,6 +87,8 @@
             "@type": "Person",
             "@id": "https://photo-pile-up-trend-james.netlify.app/#james",
             "name": "James",
+            "alternateName": "@james.oo.7",
+            "description": "Built this tool end to end: design, in-browser video engine and backend.",
             "url": "https://www.instagram.com/james.oo.7/",
             "sameAs": ["https://www.instagram.com/james.oo.7/"],
             "jobTitle": "Full-stack developer"
@@ -105,9 +107,10 @@
           Each photo shrinks into the next until your whole story sits in one frame. Add your photos, pick where each
           one lands, then download a sharp MP4.
         </p>
-        <p>
+        <p class="hero-placeholder__byline">
           <a href="https://www.instagram.com/james.oo.7/" target="_blank" rel="noopener noreferrer">Made by James</a>
         </p>
+        <p class="hero-placeholder__privacy">Your photos never leave your device.</p>
       </div>
     </div>
 
@@ -174,15 +177,20 @@
         <p>The tool is free, and a follow to @james.oo.7 is how the creator asks for support before your first download. It takes a few seconds.</p>
       </section>
 
-      <section class="content__section glass" aria-labelledby="james">
-        <h2 id="james">Made by James</h2>
-        <p>
-          James is a full-stack developer who builds small, fast tools for people who make things on Instagram. Follow
-          for more projects and ideas.
-        </p>
-        <a class="content__follow" href="https://www.instagram.com/james.oo.7/" target="_blank" rel="noopener noreferrer">
-          Follow @james.oo.7 on Instagram
-        </a>
+      <section class="content__section dev-card glass" aria-labelledby="james">
+        <div class="dev-card__avatar" aria-hidden="true">J</div>
+        <div class="dev-card__body">
+          <h2 id="james" class="dev-card__title"><span class="dev-card__eyebrow">Made by</span> <span class="dev-card__name">James</span></h2>
+          <p class="dev-card__role">Full-stack developer</p>
+          <p class="dev-card__desc">Built this tool end to end: design, in-browser video engine and backend.</p>
+          <div class="dev-card__actions">
+            <a class="dev-card__follow" href="https://www.instagram.com/james.oo.7/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></svg>
+              <span>Follow on Instagram</span>
+            </a>
+            <a class="dev-card__handle" href="https://www.instagram.com/james.oo.7/" target="_blank" rel="noopener noreferrer">@james.oo.7</a>
+          </div>
+        </div>
       </section>
     </main>
 
