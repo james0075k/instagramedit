@@ -28,12 +28,31 @@ const SHADOW_RATIO = 0.02;
 const SHADOW_COLOR = 'rgba(0,0,0,.35)';
 const TEXT_SIZE_RATIO = 0.06;
 const TEXT_PAD_RATIO = 0.04;
+/** Smallest caption size before the text is condensed instead. */
+const TEXT_MIN_SIZE_RATIO = 0.03;
+/** Each caption keeps to its own half of the frame. */
+const TEXT_MAX_WIDTH_RATIO = 0.46;
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 function fontString(px: number, family: string): string {
   const fam = /["',]/.test(family) ? family : `"${family}"`;
   return `${px}px ${fam}`;
+}
+
+/**
+ * Sets the largest font (up to the default size, down to the minimum) at which
+ * `text` fits in `maxWidth`, and returns that size.
+ */
+function fitCaption(ctx: Ctx2D, text: string, maxWidth: number, H: number, family: string): number {
+  const base = Math.round(H * TEXT_SIZE_RATIO);
+  const min = Math.round(H * TEXT_MIN_SIZE_RATIO);
+  ctx.font = fontString(base, family);
+  const width = ctx.measureText(text).width;
+  if (width <= maxWidth) return base;
+  const size = Math.max(min, Math.floor((base * maxWidth) / width));
+  ctx.font = fontString(size, family);
+  return size;
 }
 
 function clearShadow(ctx: Ctx2D): void {
@@ -134,8 +153,8 @@ export function renderFrame(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (opts.textLeft || opts.textRight) {
     const pad = W * TEXT_PAD_RATIO;
+    const maxWidth = W * TEXT_MAX_WIDTH_RATIO;
     ctx.save();
-    ctx.font = fontString(Math.round(H * TEXT_SIZE_RATIO), opts.fontFamily);
     ctx.fillStyle = '#fff';
     ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(0,0,0,.45)';
@@ -143,11 +162,14 @@ export function renderFrame(
     ctx.shadowOffsetY = H * 0.003;
     if (opts.textLeft) {
       ctx.textAlign = 'left';
-      ctx.fillText(opts.textLeft, pad, H - pad);
+      fitCaption(ctx, opts.textLeft, maxWidth, H, opts.fontFamily);
+      // maxWidth condenses anything still too wide at the minimum size.
+      ctx.fillText(opts.textLeft, pad, H - pad, maxWidth);
     }
     if (opts.textRight) {
       ctx.textAlign = 'right';
-      ctx.fillText(opts.textRight, W - pad, H - pad);
+      fitCaption(ctx, opts.textRight, maxWidth, H, opts.fontFamily);
+      ctx.fillText(opts.textRight, W - pad, H - pad, maxWidth);
     }
     ctx.restore();
   }

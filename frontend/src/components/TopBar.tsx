@@ -1,5 +1,6 @@
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Download, Monitor, Moon, Sun } from 'lucide-react'
+import type { Ref } from 'react'
 import { useTheme, type ThemeChoice } from '../theme/useTheme'
 import { Button } from './Button'
 import { useMotionExit, useMotionInitial } from './motionAvailability'
@@ -10,6 +11,9 @@ export interface TopBarProps {
   downloadDisabled: boolean
   downloadBusy?: boolean
   downloadLabel: string
+  /** False on phones, where the dock carries the Download button. */
+  showDownload?: boolean
+  downloadRef?: Ref<HTMLButtonElement>
 }
 
 const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
@@ -20,7 +24,14 @@ const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
 
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const
 
-export function TopBar({ onDownload, downloadDisabled, downloadBusy, downloadLabel }: TopBarProps) {
+export function TopBar({
+  onDownload,
+  downloadDisabled,
+  downloadBusy,
+  downloadLabel,
+  showDownload = true,
+  downloadRef,
+}: TopBarProps) {
   const { choice, setChoice } = useTheme()
   const reduceMotion = useReducedMotion()
   const iconInitial = useMotionInitial(reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.7 })
@@ -53,10 +64,18 @@ export function TopBar({ onDownload, downloadDisabled, downloadBusy, downloadLab
             </m.span>
           </AnimatePresence>
         </Button>
-        <Button variant="primary" onClick={onDownload} disabled={downloadDisabled} aria-busy={downloadBusy || undefined}>
-          <Download aria-hidden="true" />
-          {downloadLabel}
-        </Button>
+        {showDownload && (
+          <Button
+            ref={downloadRef}
+            variant="primary"
+            onClick={onDownload}
+            disabled={downloadDisabled}
+            aria-busy={downloadBusy || undefined}
+          >
+            <Download aria-hidden="true" />
+            {downloadLabel}
+          </Button>
+        )}
       </div>
     </header>
   )

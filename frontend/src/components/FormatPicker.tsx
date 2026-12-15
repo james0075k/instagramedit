@@ -6,7 +6,8 @@ import styles from './FormatPicker.module.css'
 export interface FormatPickerProps {
   format: Format
   quality: Quality
-  can4k: boolean
+  /** null while the device check is still running. */
+  can4k: boolean | null
   disabled: boolean
   onFormat(format: Format): void
   onQuality(quality: Quality): void
@@ -16,7 +17,8 @@ interface Option<T extends string> {
   value: T
   label: string
   hint?: string
-  unavailable?: boolean
+  /** Why the option cannot be chosen right now, if it cannot. */
+  unavailable?: string
 }
 
 interface SegmentedProps<T extends string> {
@@ -28,6 +30,7 @@ interface SegmentedProps<T extends string> {
 }
 
 const UNSUPPORTED = 'Not supported on this device'
+const CHECKING = 'Checking...'
 
 function Segmented<T extends string>({ legend, name, value, options, onChange }: SegmentedProps<T>) {
   const uid = useId()
@@ -39,12 +42,12 @@ function Segmented<T extends string>({ legend, name, value, options, onChange }:
       <div className={styles.segmented} role="radiogroup" aria-labelledby={`${uid}-legend`}>
         {options.map((o) => {
           const checked = o.value === value
-          const descId = o.unavailable ? `${uid}-unavailable-desc` : undefined
+          const descId = o.unavailable ? `${uid}-${o.value}-unavailable-desc` : undefined
           return (
             <label
               key={o.value}
               className={`${styles.option} ${checked ? styles.checked : ''} ${o.unavailable ? styles.unavailable : ''}`}
-              title={o.unavailable ? UNSUPPORTED : o.hint}
+              title={o.unavailable ?? o.hint}
             >
               <input
                 type="radio"
@@ -52,7 +55,7 @@ function Segmented<T extends string>({ legend, name, value, options, onChange }:
                 name={`${uid}-${name}`}
                 value={o.value}
                 checked={checked}
-                disabled={o.unavailable}
+                disabled={o.unavailable !== undefined}
                 aria-describedby={descId}
                 onChange={() => onChange(o.value)}
               />
@@ -69,10 +72,13 @@ function Segmented<T extends string>({ legend, name, value, options, onChange }:
           )
         })}
       </div>
-      {options.some((o) => o.unavailable) && (
-        <span id={`${uid}-unavailable-desc`} className="visually-hidden">
-          {UNSUPPORTED}
-        </span>
+      {options.map(
+        (o) =>
+          o.unavailable && (
+            <span key={o.value} id={`${uid}-${o.value}-unavailable-desc`} className="visually-hidden">
+              {o.unavailable}
+            </span>
+          ),
       )}
     </div>
   )
@@ -100,7 +106,7 @@ export function FormatPicker({ format, quality, can4k, disabled, onFormat, onQua
         onChange={onQuality}
         options={[
           { value: 'hd', label: 'HD' },
-          { value: '4k', label: '4K', unavailable: !can4k },
+          { value: '4k', label: '4K', unavailable: can4k === null ? CHECKING : can4k ? undefined : UNSUPPORTED },
         ]}
       />
     </fieldset>

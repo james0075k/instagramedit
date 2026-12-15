@@ -21,7 +21,7 @@ interface Options {
   announce(text: string): void
 }
 
-type Cached = { fingerprint: string; blob: Blob; filename: string }
+type Cached = { fingerprint: string; blob: Blob; filename: string; file?: File | null }
 
 function isAbort(err: unknown): boolean {
   return err instanceof DOMException ? err.name === 'AbortError' : (err as { name?: string })?.name === 'AbortError'
@@ -35,6 +35,8 @@ export function useExport({ photos, settings, dispatch, announce }: Options): {
   /** 0..1 while exporting, null otherwise. */
   progress: number | null
   hasCached(): boolean
+  /** The finished video as a File, if it is current and the system share sheet accepts it. */
+  shareableFile(): File | null
   start(): Promise<void>
   cancel(): void
 } {
@@ -50,6 +52,22 @@ export function useExport({ photos, settings, dispatch, announce }: Options): {
     const { photos: ph, settings: st } = inputs.current
     return cache.current?.fingerprint === videoFingerprint(ph, st)
   }, [])
+
+  const shareableFile = useCallback((): File | null => {
+    const c = cache.current
+    if (!c || !hasCached()) return null
+    if (c.file === undefined) {
+      let file: File | null = null
+      try {
+        const candidate = new File([c.blob], c.filename, { type: c.blob.type || 'video/mp4' })
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [candidate] })) file = candidate
+      } catch {
+        file = null
+      }
+      c.file = file
+    }
+    return c.file
+  }, [hasCached])
 
   const start = useCallback(async () => {
     if (controller.current) return
@@ -93,6 +111,11 @@ export function useExport({ photos, settings, dispatch, announce }: Options): {
         setProgress(0)
         result = await run(used)
       }
+      // The encoder may itself drop 4K to HD on this device: name and announce what was made.
+      if (result.quality !== used.quality) {
+        used = { ...used, quality: result.quality }
+        retried = true
+      }
       const filename = exportFilename(used, result.ext)
       triggerDownload(result.blob, filename)
       trackEvent('video_created', { photos: ph.length, format: used.format })
@@ -109,5 +132,5 @@ export function useExport({ photos, settings, dispatch, announce }: Options): {
 
   const cancel = useCallback(() => controller.current?.abort(), [])
 
-  return { progress, hasCached, start, cancel }
+  return { progress, hasCached, shareableFile, start, cancel }
 }

@@ -1,5 +1,5 @@
 import { m, useReducedMotion } from 'motion/react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import styles from './Button.module.css'
 
 type NativeButtonProps = Omit<
@@ -11,6 +11,7 @@ type NativeButtonProps = Omit<
 interface BaseProps extends NativeButtonProps {
   size?: 'sm' | 'md' | 'lg'
   children?: ReactNode
+  ref?: Ref<HTMLButtonElement>
 }
 
 interface TextButtonProps extends BaseProps {

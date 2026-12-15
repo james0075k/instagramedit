@@ -140,6 +140,41 @@ describe('renderFrame', () => {
     expect(bt[1].args[1]).toBeCloseTo(W - W * 0.04, 6);
   });
 
+  it('shrinks long captions to fit their half of the frame, never below 3% of H', () => {
+    const VW = 1200;
+    const VH = 1600;
+    const long = 'x'.repeat(40);
+    const ctx = new RecordingContext();
+    renderFrame(
+      ctx.asContext(), VW, VH, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
+      { ...opts, textLeft: long, textRight: 'y'.repeat(30) },
+    );
+    const [l, r] = ctx.texts();
+    const px = (t: { font: string }) => parseFloat(t.font);
+    const maxW = VW * 0.46;
+    // 40 chars at 0.5 em: fits at 27.6px, but the floor is 3% of H (48px).
+    expect(px(l)).toBe(Math.round(VH * 0.03));
+    // 30 chars: 552 / 15 = 36.8px would fit, so it is clamped to the floor too; maxWidth keeps both inside.
+    expect(px(r)).toBe(Math.round(VH * 0.03));
+    for (const t of [l, r]) {
+      expect(t.maxWidth).toBeDefined();
+      expect(t.maxWidth!).toBeLessThanOrEqual(maxW + 1e-6);
+    }
+    // Left and right never overlap.
+    expect(l.args[1] + l.maxWidth!).toBeLessThanOrEqual(r.args[1] - r.maxWidth! + 1e-6);
+
+    // A medium caption shrinks between the floor and the default size, to fit.
+    const mid = new RecordingContext();
+    renderFrame(
+      mid.asContext(), W, H, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
+      { ...opts, textLeft: 'm'.repeat(24), textRight: '' },
+    );
+    const m = mid.texts()[0];
+    expect(px(m)).toBeLessThan(Math.round(H * 0.06));
+    expect(px(m)).toBeGreaterThanOrEqual(Math.round(H * 0.03));
+    expect(24 * px(m) * 0.5).toBeLessThanOrEqual(W * 0.46 + 1e-6);
+  });
+
   it('draws the accent outline only when highlightIndex is the previous photo', () => {
     const accent = (ctx: RecordingContext) =>
       ctx.strokes().filter((s) => s.strokeStyle === HIGHLIGHT_COLOR);

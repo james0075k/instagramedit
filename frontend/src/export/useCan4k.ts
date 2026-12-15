@@ -7,10 +7,11 @@ const PROBE_DELAY_MS = 2500
 
 /**
  * Whether this device can encode 4K for `format`, checked on mount and when the
- * format changes. Falls back to HD if 4K is selected but unavailable.
+ * format changes (null until the first answer). Falls back to HD if 4K is selected but unavailable.
  */
-export function useCan4k(format: Format, quality: Quality, dispatch: Dispatch<EditorAction>): boolean {
-  const [can4k, setCan4k] = useState(false)
+export function useCan4k(format: Format, quality: Quality, dispatch: Dispatch<EditorAction>): boolean | null {
+  // null until the first probe answers; a format change keeps the last answer until the new one arrives.
+  const [can4k, setCan4k] = useState<boolean | null>(null)
   const qualityRef = useRef(quality)
   qualityRef.current = quality
   useEffect(() => {

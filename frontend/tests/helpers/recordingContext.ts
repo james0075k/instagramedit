@@ -23,7 +23,7 @@ export type Call =
   | { op: 'fillRect'; args: number[]; fillStyle: string; shadowBlur: number; scale: number }
   | { op: 'clearRect'; args: number[] }
   | { op: 'strokeRect'; args: number[]; strokeStyle: string; lineWidth: number; scale: number }
-  | { op: 'fillText'; args: [string, number, number]; font: string; textAlign: string; scale: number };
+  | { op: 'fillText'; args: [string, number, number]; maxWidth?: number; font: string; textAlign: string; scale: number };
 
 type State = {
   matrix: Matrix;
@@ -171,18 +171,21 @@ export class RecordingContext {
     });
   }
 
-  fillText(text: string, x: number, y: number): void {
+  fillText(text: string, x: number, y: number, maxWidth?: number): void {
     this.calls.push({
       op: 'fillText',
       args: [text, x, y],
+      maxWidth,
       font: this.s.font,
       textAlign: this.s.textAlign,
       scale: this.currentScale,
     });
   }
 
+  /** Half an em per character at the current font size. */
   measureText(text: string): { width: number } {
-    return { width: text.length * 10 };
+    const px = parseFloat(this.s.font) || 10;
+    return { width: text.length * px * 0.5 };
   }
 
   beginPath(): void {}

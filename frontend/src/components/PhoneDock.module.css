@@ -5,6 +5,7 @@
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px;
@@ -29,4 +30,9 @@
 .download {
   flex: none;
   padding: 0 16px;
+}
+
+/* After an export: a full-width first row that opens the share sheet. */
+.share {
+  flex: 1 0 100%;
 }

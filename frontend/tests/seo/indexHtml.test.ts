@@ -165,7 +165,9 @@ describe('netlify headers', () => {
   const toml = read('../netlify.toml')
   it('sets security headers', () => {
     expect(toml).toContain("Content-Security-Policy = \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'\"")
-    expect(toml).toContain('max-age=63072000; includeSubDomains; preload')
+    expect(toml).toContain('Strict-Transport-Security = "max-age=63072000; includeSubDomains"')
+    // preload has no effect on a netlify.app subdomain.
+    expect(toml).not.toContain('preload')
     expect(toml).toContain('strict-origin-when-cross-origin')
     expect(toml).toContain('nosniff')
     expect(toml).toContain('camera=(), microphone=(), geolocation=()')

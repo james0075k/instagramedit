@@ -163,6 +163,13 @@ describe('exportVideo (WebCodecs path)', () => {
     expect(mb.sources[0].config).toMatchObject({ bitrate: 35_000_000 })
   })
 
+  it('reports the quality actually used', async () => {
+    expect((await run([photo('a'), photo('b')], settings({ quality: '4k' }))).quality).toBe('4k')
+    expect((await run([photo('a'), photo('b')], settings({ quality: 'hd' }))).quality).toBe('hd')
+    mb.canEncode = (w) => w < 2000
+    expect((await run([photo('a'), photo('b')], settings({ quality: '4k' }))).quality).toBe('hd')
+  })
+
   it('drops to the hd preset when 4k cannot be encoded but hd can', async () => {
     mb.canEncode = (w) => w < 2000
     const res = await run([photo('a'), photo('b')], settings({ quality: '4k' }))
@@ -249,6 +256,7 @@ describe('exportVideo (MediaRecorder fallback)', () => {
     const onProgress = vi.fn()
     const res = await run([photo('a'), photo('b')], settings({ quality: '4k' }), new AbortController().signal, onProgress)
     expect(res.usedFallback).toBe(true)
+    expect(res.quality).toBe('hd')
     expect(res.ext).toBe('webm')
     expect(res.mime).toBe('video/webm;codecs=vp9')
     expect(res.blob.size).toBe(3)
@@ -257,5 +265,44 @@ describe('exportVideo (MediaRecorder fallback)', () => {
     expect(onProgress).toHaveBeenLastCalledWith(1)
     expect(stopTrack).toHaveBeenCalled()
     expect(ctx.draws().length).toBeGreaterThan(0)
+  })
+
+  it('a recorder error rejects at once instead of waiting for the whole clip', async () => {
+    mb.canEncode = () => false
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new RecordingContext() as unknown as CanvasRenderingContext2D,
+    )
+    Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', {
+      configurable: true,
+      value: vi.fn(() => ({ getTracks: () => [{ stop: vi.fn() }] })),
+    })
+    class FailingRecorder {
+      static isTypeSupported = () => true
+      mimeType = 'video/webm'
+      state = 'inactive'
+      ondataavailable: ((e: { data: Blob }) => void) | null = null
+      onstop: (() => void) | null = null
+      onerror: (() => void) | null = null
+      start(): void {
+        this.state = 'recording'
+        setTimeout(() => this.onerror?.(), 0)
+      }
+      stop(): void {
+        this.state = 'inactive'
+        this.onstop?.()
+      }
+    }
+    vi.stubGlobal('MediaRecorder', FailingRecorder)
+    let now = 0
+    let frames = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frames++
+      now += 5
+      return setTimeout(() => cb(now), 0) as unknown as number
+    })
+    await expect(run([photo('a'), photo('b')], settings())).rejects.toThrow('Recording failed')
+    // 2.6 s at 5 ms per frame would be 520 frames.
+    expect(frames).toBeLessThan(20)
   })
 })

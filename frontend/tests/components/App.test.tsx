@@ -6,6 +6,7 @@ import { createSamplePhotos } from '../../src/photos/samples'
 import { loadPhotos } from '../../src/photos/load'
 import { canExportQuality, exportVideo, type ExportOptions } from '../../src/export/exportVideo'
 import { triggerDownload } from '../../src/export/download'
+import { clearSession, loadSession, saveSession } from '../../src/session/sessionStore'
 import type { Photo } from '../../src/types'
 import { mockMatchMedia, type MockMediaQuery } from '../helpers/matchMedia'
 
@@ -13,6 +14,11 @@ vi.mock('../../src/photos/samples', () => ({ createSamplePhotos: vi.fn() }))
 vi.mock('../../src/photos/load', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/photos/load')>()),
   loadPhotos: vi.fn(),
+}))
+vi.mock('../../src/session/sessionStore', () => ({
+  loadSession: vi.fn(async () => null),
+  saveSession: vi.fn(async () => undefined),
+  clearSession: vi.fn(async () => undefined),
 }))
 vi.mock('../../src/export/exportVideo', () => ({ exportVideo: vi.fn(), canExportQuality: vi.fn() }))
 vi.mock('../../src/export/download', async (importOriginal) => ({
@@ -64,6 +70,9 @@ beforeEach(() => {
     rejected: [],
   }))
   vi.mocked(canExportQuality).mockResolvedValue(true)
+  vi.mocked(loadSession).mockReset().mockResolvedValue(null)
+  vi.mocked(saveSession).mockReset().mockResolvedValue(undefined)
+  vi.mocked(clearSession).mockReset().mockResolvedValue(undefined)
   vi.mocked(exportVideo).mockReset()
   vi.mocked(triggerDownload).mockReset()
 })
@@ -104,7 +113,7 @@ describe('App', () => {
     const { user } = await renderReady()
     await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg'), jpeg('c.jpg')])
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('3 photos added'))
-    expect(vi.mocked(loadPhotos)).toHaveBeenCalledWith(expect.any(Array), 0)
+    expect(vi.mocked(loadPhotos)).toHaveBeenCalledWith(expect.any(Array), 0, expect.any(Function))
     expect(vi.mocked(loadPhotos).mock.calls[0][0]).toHaveLength(3)
     expect(thumbs()).toHaveLength(3)
     expect(thumbs()[0]).toHaveAccessibleName(/a\.jpg/)
@@ -137,6 +146,7 @@ describe('App', () => {
       mime: 'video/mp4',
       ext: 'mp4',
       usedFallback: false,
+      quality: 'hd',
     })
     const { user, download } = await renderReady()
     await user.click(download)
@@ -183,6 +193,7 @@ describe('App', () => {
       mime: 'video/mp4',
       ext: 'mp4',
       usedFallback: false,
+      quality: 'hd',
     })
     const { user, download } = await renderReady()
     await user.click(download)
@@ -197,7 +208,7 @@ describe('App', () => {
     localStorage.setItem('ppu:followed', '1')
     vi.mocked(exportVideo)
       .mockRejectedValueOnce(new Error('encoder'))
-      .mockResolvedValueOnce({ blob: new Blob(['v']), mime: 'video/mp4', ext: 'mp4', usedFallback: false })
+      .mockResolvedValueOnce({ blob: new Blob(['v']), mime: 'video/mp4', ext: 'mp4', usedFallback: false, quality: 'hd' })
     const { user, download } = await renderReady()
     await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled(), { timeout: 4000 })
     await user.click(screen.getByRole('radio', { name: '4K' }))
@@ -358,5 +369,201 @@ describe('App review fixes', () => {
     await waitFor(() => expect(thumbs()).toHaveLength(3))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument())
     expect(thumbs()[0]).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+function onPhone() {
+  media.restore()
+  const original = window.matchMedia
+  window.matchMedia = ((q: string) =>
+    ({
+      matches: q.includes('max-width: 640px'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }) as unknown as MediaQueryList) as typeof window.matchMedia
+  return () => {
+    cleanup()
+    window.matchMedia = original
+    media = mockMatchMedia(true)
+  }
+}
+
+const mp4 = (quality: 'hd' | '4k' = 'hd') => ({
+  blob: new Blob(['v'], { type: 'video/mp4' }),
+  mime: 'video/mp4',
+  ext: 'mp4' as const,
+  usedFallback: false,
+  quality,
+})
+
+describe('App final review fixes', () => {
+  it('shows import progress on the upload button and announces the start', async () => {
+    let step!: (done: number) => void
+    let finish!: () => void
+    vi.mocked(loadPhotos).mockImplementation(
+      (files: File[], start: number, onProgress?: (d: number, t: number) => void) =>
+        new Promise((resolve) => {
+          step = (d) => onProgress?.(d, files.length)
+          finish = () => resolve({ photos: files.map((f, k) => fakePhoto(start + k, false, f)), rejected: [] })
+        }),
+    )
+    const { user } = await renderReady()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg'), jpeg('c.jpg')])
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Adding 3 photos...'))
+    expect(screen.getByRole('button', { name: 'Adding 1 of 3' })).toBeDisabled()
+    await act(async () => step(1))
+    expect(screen.getByRole('button', { name: 'Adding 2 of 3' })).toBeDisabled()
+    await act(async () => step(2))
+    expect(screen.getByRole('button', { name: 'Adding 3 of 3' })).toBeInTheDocument()
+    await act(async () => finish())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload photos' })).toBeEnabled())
+  })
+
+  it('labels a 4K export that the encoder made in HD as HD', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockResolvedValue(mp4('hd'))
+    const { user, download } = await renderReady()
+    await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled(), { timeout: 4000 })
+    await user.click(screen.getByRole('radio', { name: '4K' }))
+    await user.click(download)
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(triggerDownload).mock.calls[0][1]).toBe('photo-pile-up-horizontal-hd.mp4')
+    expect(screen.getByRole('status')).toHaveTextContent('4K was not possible on this device, made an HD video instead.')
+  })
+
+  it('says Checking... for 4K until the probe resolves', async () => {
+    let resolveProbe!: (ok: boolean) => void
+    vi.mocked(canExportQuality).mockImplementation(() => new Promise((r) => (resolveProbe = r)))
+    await renderReady()
+    const k4 = screen.getByRole('radio', { name: '4K' })
+    expect(k4).toBeDisabled()
+    expect(k4).toHaveAccessibleDescription('Checking...')
+    expect(document.body.textContent).not.toContain('Not supported on this device')
+    await waitFor(() => expect(canExportQuality).toHaveBeenCalled(), { timeout: 4000 })
+    await act(async () => resolveProbe(false))
+    expect(k4).toHaveAccessibleDescription('Not supported on this device')
+  })
+
+  it('focuses Cancel when an export starts and returns focus to Download after', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    let finish!: () => void
+    vi.mocked(exportVideo).mockImplementation(() => new Promise((r) => (finish = () => r(mp4()))))
+    const { user, download } = await renderReady()
+    await user.click(download)
+    const progress = await screen.findByRole('group', { name: 'Making your video' })
+    await waitFor(() => expect(within(progress).getByRole('button', { name: 'Cancel' })).toHaveFocus())
+    await waitFor(() => expect(exportVideo).toHaveBeenCalled())
+    await act(async () => finish())
+    await waitFor(() => expect(download).toHaveFocus())
+  })
+
+  it('disables playback and pauses while exporting', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockImplementation(() => new Promise(() => undefined))
+    const { user, download } = await renderReady()
+    await user.click(download)
+    await waitFor(() => expect(exportVideo).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
+    expect(screen.getByRole('slider', { name: 'Timeline' })).toBeDisabled()
+  })
+
+  it('on phones the top bar has no second Download button', async () => {
+    const restore = onPhone()
+    try {
+      render(<App />)
+      const dock = screen.getByRole('region', { name: 'Playback and download' })
+      await waitFor(() => expect(within(dock).getByRole('button', { name: 'Download' })).toBeEnabled())
+      expect(within(screen.getByRole('banner')).queryByRole('button', { name: /Download/ })).toBeNull()
+    } finally {
+      restore()
+    }
+  })
+
+  it('on phones offers Save or share after an export when files can be shared', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockResolvedValue(mp4())
+    const share = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: vi.fn(() => true) })
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share })
+    const restore = onPhone()
+    try {
+      const user = userEvent.setup()
+      render(<App />)
+      const dock = screen.getByRole('region', { name: 'Playback and download' })
+      const dl = within(dock).getByRole('button', { name: 'Download' })
+      await waitFor(() => expect(dl).toBeEnabled())
+      expect(screen.queryByRole('button', { name: 'Save or share' })).toBeNull()
+      await user.click(dl)
+      await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1))
+      await user.click(await screen.findByRole('button', { name: 'Save or share' }))
+      expect(share).toHaveBeenCalledTimes(1)
+      const files = (share.mock.calls[0] as unknown as [{ files: File[] }])[0].files
+      expect(files[0].name).toBe('photo-pile-up-horizontal-hd.mp4')
+      expect(files[0].type).toBe('video/mp4')
+    } finally {
+      restore()
+      delete (navigator as { canShare?: unknown }).canShare
+      delete (navigator as { share?: unknown }).share
+    }
+  })
+
+  it('offers to restore a saved session, and restoring applies photos, landings and settings', async () => {
+    const files = [jpeg('r1.jpg'), jpeg('r2.jpg')]
+    vi.mocked(loadSession).mockResolvedValue({
+      entries: [
+        { file: files[0], landing: { x: 12, y: 34 } },
+        { file: files[1], landing: { x: 56, y: 78 } },
+      ],
+      settings: { format: 'vertical', quality: 'hd', durationScale: 1.5, textLeft: 'Back', textRight: '' },
+    })
+    const { user } = await renderReady()
+    const restoreBtn = await screen.findByRole('button', { name: 'Restore your last 2 photos' })
+    await user.click(restoreBtn)
+    await waitFor(() => expect(thumbs()[0]).toHaveAccessibleName(/r1\.jpg/))
+    expect(vi.mocked(loadPhotos).mock.calls[0][0]).toEqual(files)
+    expect(thumbs()).toHaveLength(2)
+    expect(screen.getByRole('radio', { name: 'Vertical' })).toBeChecked()
+    expect(screen.getByDisplayValue('Back')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Restore your last/ })).toBeNull()
+    // The restored landing is saved back as is.
+    await waitFor(() => expect(saveSession).toHaveBeenCalled(), { timeout: 3000 })
+    const saved = vi.mocked(saveSession).mock.calls.at(-1)![0]
+    expect(saved.map((p) => p.landing)).toEqual([
+      { x: 12, y: 34 },
+      { x: 56, y: 78 },
+    ])
+  })
+
+  it('Dismiss forgets the saved session', async () => {
+    vi.mocked(loadSession).mockResolvedValue({
+      entries: [{ file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } }],
+      settings: { format: 'horizontal', quality: 'hd', durationScale: 1, textLeft: '', textRight: '' },
+    })
+    const { user } = await renderReady()
+    await screen.findByRole('button', { name: 'Restore your last photo' })
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(clearSession).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /Restore your last/ })).toBeNull()
+    expect(loadPhotos).not.toHaveBeenCalled()
+  })
+
+  it('saves user photos on-device after changes and clears on Back to sample photos', async () => {
+    const { user } = await renderReady()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg')])
+    await waitFor(() => expect(saveSession).toHaveBeenCalled(), { timeout: 3000 })
+    const [photosArg, settingsArg] = vi.mocked(saveSession).mock.calls.at(-1)!
+    expect(photosArg.map((p) => p.file.name)).toEqual(['a.jpg', 'b.jpg'])
+    expect(settingsArg.format).toBe('horizontal')
+    expect(clearSession).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Back to sample photos' }))
+    await waitFor(() => expect(clearSession).toHaveBeenCalled())
+  })
+
+  it('never saves the sample photos', async () => {
+    await renderReady()
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(saveSession).not.toHaveBeenCalled()
+    expect(clearSession).not.toHaveBeenCalled()
   })
 })

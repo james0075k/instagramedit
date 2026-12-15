@@ -1,5 +1,6 @@
 import { m } from 'motion/react'
 import { X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Button } from './Button'
 import { useMotionExit, useMotionInitial } from './motionAvailability'
 import styles from './ExportProgress.module.css'
@@ -17,6 +18,9 @@ const CIRC = 2 * Math.PI * R
 export function ExportProgress({ progress, onCancel }: ExportProgressProps) {
   const initial = useMotionInitial({ opacity: 0, y: 24, scale: 0.96 })
   const exit = useMotionExit({ opacity: 0, y: 16, scale: 0.98 })
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  // Everything behind the card is disabled while exporting, so Cancel takes focus.
+  useEffect(() => cancelRef.current?.focus(), [])
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
   return (
     <m.div
@@ -60,7 +64,7 @@ export function ExportProgress({ progress, onCancel }: ExportProgressProps) {
         <p className={styles.title}>Making your video</p>
         <p className={styles.sub}>Keep this tab open. Your photos stay on this device.</p>
       </div>
-      <Button variant="glass" size="sm" onClick={onCancel}>
+      <Button ref={cancelRef} variant="glass" size="sm" onClick={onCancel}>
         <X aria-hidden="true" />
         Cancel
       </Button>

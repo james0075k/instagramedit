@@ -1,5 +1,5 @@
 import { AnimatePresence, LazyMotion, MotionConfig, m, type FeatureBundle } from 'motion/react'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { trackEvent } from './api/client'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DropOverlay } from './components/DropOverlay'
@@ -10,13 +10,14 @@ import { Panel } from './components/Panel'
 import { PhotosPanel } from './components/PhotosPanel'
 import { PhoneDock } from './components/PhoneDock'
 import { PlaybackBar } from './components/PlaybackBar'
+import { RestoreBanner } from './components/RestoreBanner'
 import { Sidebar } from './components/Sidebar'
 import { Stage } from './components/Stage'
 import { StatusRegion, type StatusMessage } from './components/StatusRegion'
 import { TextInputs } from './components/TextInputs'
 import { TopBar } from './components/TopBar'
 import { revealGroup, revealItem } from './components/reveal'
-import { MIN_PHOTOS } from './config/site'
+import { MAX_PHOTOS, MIN_PHOTOS } from './config/site'
 import { useEditor } from './editor/useEditor'
 import { useCan4k } from './export/useCan4k'
 import { useExport } from './export/useExport'
@@ -28,6 +29,7 @@ import { useMediaQuery } from './hooks/useMediaQuery'
 import { loadPhotos } from './photos/load'
 import { useSamples } from './photos/useSamples'
 import { rejectionMessage, validateFiles } from './photos/validate'
+import { useSavedSession } from './session/useSavedSession'
 import { usePlayback } from './playback/usePlayback'
 import { photoSettledAtMs, totalDurationMs } from './render/timeline'
 import type { Landing, Photo } from './types'
@@ -89,11 +91,29 @@ export default function App() {
   const [status, setStatus] = useState<StatusMessage | null>(null)
   const announce = useCallback((text: string) => setStatus((s) => ({ id: (s?.id ?? 0) + 1, text })), [])
   const [importing, setImporting] = useState(false)
+  const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null)
+  const onImportProgress = useCallback((done: number, total: number) => setImportProgress({ done, total }), [])
   const [gateOpen, setGateOpen] = useState(false)
   const [gateSeen, setGateSeen] = useState(false)
   if (gateOpen && !gateSeen) setGateSeen(true)
   const { unlocked } = useFollowGate()
   const exp = useExport({ photos, settings, dispatch, announce })
+  const session = useSavedSession(photos, settings)
+  const topDownloadRef = useRef<HTMLButtonElement>(null)
+  const dockDownloadRef = useRef<HTMLButtonElement>(null)
+
+  // Nothing plays while a video is being made.
+  useEffect(() => {
+    if (exporting) pause()
+  }, [exporting, pause])
+
+  // When the export card closes, focus goes back to the Download button.
+  const exportOpen = exp.progress !== null
+  const wasExportOpen = useRef(false)
+  useEffect(() => {
+    if (wasExportOpen.current && !exportOpen) (phone ? dockDownloadRef : topDownloadRef).current?.focus()
+    wasExportOpen.current = exportOpen
+  }, [exportOpen, phone])
 
   // Samples arrive once; they never overwrite photos the user already added.
   useEffect(() => {
@@ -129,8 +149,10 @@ export default function App() {
       return
     }
     setImporting(true)
+    setImportProgress({ done: 0, total: accepted.length })
+    announce(`Adding ${accepted.length} ${accepted.length === 1 ? 'photo' : 'photos'}...`)
     try {
-      const loaded = await loadPhotos(accepted, existing)
+      const loaded = await loadPhotos(accepted, existing, onImportProgress)
       if (loaded.photos.length > 0) {
         dispatch({ type: 'add', photos: loaded.photos })
         // No selection after an import, so the selection effect cannot pause the replay below.
@@ -144,6 +166,38 @@ export default function App() {
       announce([added, rejectionMessage([...rejected, ...loaded.rejected])].filter(Boolean).join(' '))
     } finally {
       setImporting(false)
+      setImportProgress(null)
+    }
+  }
+
+  async function restoreSession() {
+    const s = session.saved
+    if (!s || exporting || importing) return
+    const files = s.entries.map((e) => e.file)
+    setImporting(true)
+    setImportProgress({ done: 0, total: files.length })
+    announce(`Restoring ${files.length} ${files.length === 1 ? 'photo' : 'photos'}...`)
+    try {
+      const loaded = await loadPhotos(files, 0, onImportProgress)
+      const restored = loaded.photos.map((p) => {
+        const entry = s.entries.find((e) => e.file === p.file)
+        return entry ? { ...p, landing: entry.landing } : p
+      })
+      if (restored.length > 0) {
+        dispatch({ type: 'add', photos: restored })
+        dispatch({ type: 'select', id: null })
+        const quality = s.settings.quality === '4k' && can4k !== true ? 'hd' : s.settings.quality
+        dispatch({ type: 'setSettings', patch: { ...s.settings, quality } })
+        seek(0)
+        if (!reducedMotion()) play()
+        announce(`${restored.length} ${restored.length === 1 ? 'photo' : 'photos'} restored.`)
+      } else {
+        session.forget()
+        announce('Your saved photos could not be opened.')
+      }
+    } finally {
+      setImporting(false)
+      setImportProgress(null)
     }
   }
 
@@ -222,6 +276,16 @@ export default function App() {
             : ''
 
   const locked = exporting || importing
+
+  // Phones: the finished video can go to the share sheet (iOS offers Save Video there).
+  const shareFile = phone && !exporting ? exp.shareableFile() : null
+  async function share(file: File) {
+    try {
+      await navigator.share({ files: [file] })
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError') announce('Sharing is not available. Use Download instead.')
+    }
+  }
   const downloadDisabled = n < MIN_PHOTOS || locked
 
   const playbackBar = (
@@ -229,7 +293,7 @@ export default function App() {
       playing={playback.playing}
       totalMs={totalMs}
       clock={playback.clock}
-      disabled={n === 0}
+      disabled={n === 0 || exporting}
       onToggle={() => {
         setInteracted(true)
         playback.toggle()
@@ -246,7 +310,22 @@ export default function App() {
     <LazyMotion features={loadMotionFeatures}>
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
-      <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadBusy={gatePending} downloadLabel="Download video" />
+      <TopBar
+        onDownload={download}
+        downloadDisabled={downloadDisabled}
+        downloadBusy={gatePending}
+        downloadLabel="Download video"
+        showDownload={!phone}
+        downloadRef={topDownloadRef}
+      />
+      {session.saved && (
+        <RestoreBanner
+          count={Math.min(session.saved.entries.length, MAX_PHOTOS)}
+          disabled={locked}
+          onRestore={() => void restoreSession()}
+          onDismiss={session.forget}
+        />
+      )}
       <m.div
         key={motionOff ? 'static' : 'reveal'}
         className={styles.layout}
@@ -260,6 +339,7 @@ export default function App() {
             selectedId={selectedId}
             disabled={exporting}
             busy={importing}
+            progress={importProgress}
             canResetSamples={!!samples && samples.length > 0 && !onlySamples}
             onFiles={(files) => void addFiles(files)}
             onReplaceFile={(file) => void replaceFile(file)}
@@ -273,6 +353,7 @@ export default function App() {
             onResetSamples={() => {
               if (!samples) return
               dispatch({ type: 'resetSamples', photos: samples })
+              session.forget()
               announce('Back to sample photos.')
             }}
           />
@@ -316,7 +397,13 @@ export default function App() {
         </Stage>
       </m.div>
       {phone && (
-        <PhoneDock downloadDisabled={downloadDisabled} downloadBusy={gatePending} onDownload={download}>
+        <PhoneDock
+          downloadDisabled={downloadDisabled}
+          downloadBusy={gatePending}
+          onDownload={download}
+          downloadRef={dockDownloadRef}
+          onShare={shareFile ? () => void share(shareFile) : undefined}
+        >
           {playbackBar}
         </PhoneDock>
       )}

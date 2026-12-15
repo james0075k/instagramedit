@@ -5,7 +5,14 @@ import { renderFrame, type ImageSourceFn } from '../render/renderer'
 import { frameAt, totalDurationMs } from '../render/timeline'
 import type { Format, FrameState, Photo, Quality, Settings } from '../types'
 
-export type ExportResult = { blob: Blob; mime: string; ext: 'mp4' | 'webm'; usedFallback: boolean }
+export type ExportResult = {
+  blob: Blob
+  mime: string
+  ext: 'mp4' | 'webm'
+  usedFallback: boolean
+  /** The quality actually encoded (4K can drop to HD on this device). */
+  quality: Quality
+}
 
 export type ExportOptions = {
   photos: Photo[]
@@ -161,6 +168,7 @@ async function encodeMp4(o: ExportOptions, quality: Quality): Promise<ExportResu
       mime: 'video/mp4',
       ext: 'mp4',
       usedFallback: false,
+      quality,
     }
   } catch (err) {
     if (!finished) await output.cancel().catch(() => undefined)
@@ -216,16 +224,29 @@ async function recordFallback(o: ExportOptions): Promise<ExportResult> {
   }
 
   try {
+    // A recorder error ends the export at once, not after the whole clip has played.
+    let failure: Error | null = null
+    let failLoop: ((e: Error) => void) | null = null
     const stopped = new Promise<void>((resolve, reject) => {
       recorder.onstop = () => resolve()
-      recorder.onerror = () => reject(new Error('Recording failed'))
+      recorder.onerror = () => {
+        failure = new Error('Recording failed')
+        reject(failure)
+        failLoop?.(failure)
+      }
     })
+    stopped.catch(() => undefined)
     recorder.start()
 
     await new Promise<void>((resolve, reject) => {
+      failLoop = reject
       const start = performance.now()
       let lastFrame = false
       const tick = (ts: number): void => {
+        if (failure) {
+          reject(failure)
+          return
+        }
         if (signal.aborted) {
           reject(abortError())
           return
@@ -253,6 +274,7 @@ async function recordFallback(o: ExportOptions): Promise<ExportResult> {
       mime,
       ext: mime.startsWith('video/mp4') ? 'mp4' : 'webm',
       usedFallback: true,
+      quality: 'hd',
     }
   } catch (err) {
     if (recorder.state !== 'inactive') recorder.stop()
