@@ -11,6 +11,8 @@ export type DrawImageCall = {
   args: number[];
   matrix: Matrix;
   scale: number;
+  shadowBlur: number;
+  shadowColor: string;
 };
 
 export type Call =
@@ -143,7 +145,14 @@ export class RecordingContext {
   drawImage(image: FakeImage, ...args: number[]): void {
     this.calls.push({
       op: 'drawImage',
-      call: { image, args, matrix: { ...this.s.matrix }, scale: this.currentScale },
+      call: {
+        image,
+        args,
+        matrix: { ...this.s.matrix },
+        scale: this.currentScale,
+        shadowBlur: this.s.shadowBlur,
+        shadowColor: this.s.shadowColor,
+      },
     });
   }
 

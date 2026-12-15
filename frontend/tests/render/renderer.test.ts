@@ -244,13 +244,21 @@ describe('renderFrame', () => {
     expect(t[2]).toEqual([r1.x, r1.y]);
   });
 
-  it('caps the print shadow blur at W*0.02 during the zoom start', () => {
-    const ctx = new RecordingContext();
-    renderFrame(ctx.asContext(), W, H, makePhotos(3), makeSource().fn, { index: 2, progress: 0 }, opts);
-    const blurs = ctx.fills().map((f) => f.shadowBlur).filter((b) => b > 0);
-    expect(blurs.length).toBeGreaterThan(0);
-    for (const b of blurs) expect(b).toBeLessThanOrEqual(W * 0.02 + 1e-9);
-    expect(blurs[0]).toBeCloseTo(W * 0.02, 9);
+  it('draws insets with no print border and no drop shadow (no frame)', () => {
+    for (const progress of [0, 0.5, 1]) {
+      const ctx = new RecordingContext();
+      renderFrame(ctx.asContext(), W, H, makePhotos(4), makeSource().fn, { index: 3, progress }, opts);
+      // The only fill is the black clear; nothing white is painted behind an inset.
+      const fills = ctx.fills();
+      expect(fills).toHaveLength(1);
+      expect(fills[0].fillStyle).toBe('#000');
+      expect(fills[0].args).toEqual([0, 0, W, H]);
+      for (const f of fills) expect(f.shadowBlur).toBe(0);
+      // Every photo layer is drawn without a shadow.
+      const draws = ctx.draws();
+      expect(draws.length).toBeGreaterThan(1);
+      for (const d of draws) expect(d.shadowBlur).toBe(0);
+    }
   });
 
   it('restores the save stack when getImage throws', () => {

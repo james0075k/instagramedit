@@ -23,9 +23,6 @@ export const HIGHLIGHT_COLOR = '#8b7bff';
 
 /** Layers narrower than this (in device pixels) are not drawn. */
 const MIN_LAYER_PX = 1.5;
-const BORDER_RATIO = 0.012;
-const SHADOW_RATIO = 0.02;
-const SHADOW_COLOR = 'rgba(0,0,0,.35)';
 const TEXT_SIZE_RATIO = 0.06;
 const TEXT_PAD_RATIO = 0.04;
 /** Smallest caption size before the text is condensed instead. */
@@ -104,10 +101,9 @@ export function renderFrame(
       ctx.translate(-fx, -fy);
     }
 
-    // 3. Layers, outer first. Each inset is drawn in the parent's scaled space,
-    // so border and shadow shrink with depth. Iterative: the depth ends once a
-    // layer would be under MIN_LAYER_PX wide.
-    const border = W * BORDER_RATIO;
+    // 3. Layers, outer first. Each inset is just the photo, cover-cropped and
+    // drawn in the parent's scaled space: no print border, no drop shadow.
+    // Iterative: the depth ends once a layer would be under MIN_LAYER_PX wide.
     let i = top;
     let scale = cameraScale;
     for (;;) {
@@ -122,14 +118,6 @@ export function renderFrame(
       saves++;
       ctx.translate(r.x, r.y);
       ctx.scale(INSET_SCALE, INSET_SCALE);
-      // Print card with drop shadow. Canvas shadows ignore the transform, so
-      // the blur is scaled by the parent's on-screen scale to keep proportion,
-      // capped at W*SHADOW_RATIO so the zoom start (k ~ 7) stays cheap.
-      ctx.shadowColor = SHADOW_COLOR;
-      ctx.shadowBlur = Math.min(W * SHADOW_RATIO * scale, W * SHADOW_RATIO);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(-border, -border, W + 2 * border, H + 2 * border);
-      clearShadow(ctx);
 
       i -= 1;
       scale *= INSET_SCALE;
@@ -138,11 +126,12 @@ export function renderFrame(
 
     // 4. Preview-only highlight of the inset that just landed (camera space).
     if (opts.highlightIndex !== undefined && top > 0 && opts.highlightIndex === top - 1) {
+      // The 2px line is centred on the photo edge, so half of it lies outside.
       const r = insetRect(photos[top - 1].landing, W, H);
-      const b = border * INSET_SCALE;
+      const lw = 2 / cameraScale;
       ctx.strokeStyle = HIGHLIGHT_COLOR;
-      ctx.lineWidth = 2 / cameraScale;
-      ctx.strokeRect(r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b);
+      ctx.lineWidth = lw;
+      ctx.strokeRect(r.x - lw / 2, r.y - lw / 2, r.w + lw, r.h + lw);
     }
   } finally {
     for (; saves > 0; saves--) ctx.restore();
