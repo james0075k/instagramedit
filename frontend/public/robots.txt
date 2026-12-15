@@ -13,4 +13,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://instagram-photo-pile-up-trend.netlify.app/sitemap.xml
+Sitemap: https://photo-pile-up-trend-james.netlify.app/sitemap.xml

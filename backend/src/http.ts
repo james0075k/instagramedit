@@ -1,6 +1,6 @@
 import { SITE_URL } from './config'
 
-const PREVIEW = /^https:\/\/deploy-preview-\d+--instagram-photo-pile-up-trend\.netlify\.app$/
+const PREVIEW = /^https:\/\/deploy-preview-\d+--photo-pile-up-trend-james\.netlify\.app$/
 const FIXED = new Set([SITE_URL, 'http://localhost:5173', 'http://localhost:8888'])
 
 export function isAllowedOrigin(
