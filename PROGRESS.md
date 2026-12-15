@@ -40,6 +40,8 @@ Task 11: the editor is verified by unit/component tests and a production build; 
 
 Task 12: Lighthouse mobile (vite preview, headless Chrome 159, simulated 4x CPU / slow 4G): started at performance 65; after fix round 1 (idle-deferred gradient-only samples, LazyMotion domMax + lazy ThumbStrip and FollowGateModal, React mounted after the static hero paints via a tiny entry, content-visibility, lighter phone blobs) performance 92-93, accessibility 100, best-practices 100, SEO 100 (FCP 2.2 s, LCP 3.0 s, TBT 20 ms, CLS 0.01-0.05). Remaining cost is web font loading (removing @font-face gave FCP 1.6 s, perf 91 in a diagnostic) plus the simulated React mount. Desktop preset 96+. Run-to-run noise is about 2 points.
 
+Perf pass (2026-12-15, local vite preview, Lighthouse mobile, median of 3): before performance 88 / a11y 100 / BP 100 / SEO 100, TBT 214 ms, LCP 2.96 s, FCP 2.24 s; after performance 99 / 100 / 100 / 100, TBT 40 ms, LCP 1.51 s, FCP 1.51 s, CLS 0.004 (samples and 4K probe in workers, app mounts after first contentful paint, static hero stays the LCP). Live site needs a re-measure after deploy.
+
 Design spec: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.
 
 Task 13: Playwright e2e (chromium + webkit editor flows, Chrome-channel real MP4 export, 1200x1600 / 3.5 s verified). The only console message filtered is the browser's own "404" line for /api/* (absent under vite preview). Windows WebKit lacks OffscreenCanvas, so the app starts empty there and the sample-photo assertions are conditional on that capability.
