@@ -25,12 +25,12 @@
 - [x] 10. API client and follow gate
 - [x] 11. Editor UI
 - [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 91-93, gate is 95)
-- [ ] 13. End-to-end tests
+- [x] 13. End-to-end tests
 - [ ] 14. Deploy to Netlify and hand-off
 
 ## Next
 
-Task 12 (finish): mobile Lighthouse performance gate; then Task 13: End-to-end tests
+Task 14: Deploy to Netlify and hand-off (Task 12 still owes mobile Lighthouse performance 95)
 
 ## Decisions
 
@@ -39,3 +39,5 @@ Task 11: the editor is verified by unit/component tests and a production build; 
 Task 12: Lighthouse mobile (vite preview, headless Chrome 159, simulated 4x CPU / slow 4G): started at performance 65; after fix round 1 (idle-deferred gradient-only samples, LazyMotion domMax + lazy ThumbStrip and FollowGateModal, React mounted after the static hero paints via a tiny entry, content-visibility, lighter phone blobs) performance 92-93, accessibility 100, best-practices 100, SEO 100 (FCP 2.2 s, LCP 3.0 s, TBT 20 ms, CLS 0.01-0.05). Remaining cost is web font loading (removing @font-face gave FCP 1.6 s, perf 91 in a diagnostic) plus the simulated React mount. Desktop preset 96+. Run-to-run noise is about 2 points.
 
 Design spec: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.
+
+Task 13: Playwright e2e (chromium + webkit editor flows, Chrome-channel real MP4 export, 1200x1600 / 3.5 s verified). The only console message filtered is the browser's own "404" line for /api/* (absent under vite preview). Windows WebKit lacks OffscreenCanvas, so the app starts empty there and the sample-photo assertions are conditional on that capability.
