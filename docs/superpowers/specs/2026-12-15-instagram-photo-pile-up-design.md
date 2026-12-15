@@ -74,7 +74,7 @@ Framework choice (Claude's call, owner delegated "the proper framework for the b
   phones and uploads cleanly to Instagram. WebCodecs H.264 covers Chrome, Edge, Safari 16.4+ and Samsung Internet,
   i.e. nearly all real users. Fallback (builder's call): `MediaRecorder` on `canvas.captureStream()` preferring MP4,
   WebM only as last resort, extension always matching the real container; when the fallback is used the UI says
-  "For the best MP4, open in Chrome or Safari". Real-time recording, 1080p only. No ffmpeg.wasm (bundle size).
+  "For the best MP4, open in Chrome or Safari". Real-time recording, HD only. No ffmpeg.wasm (bundle size).
 - **Backend: Netlify Functions (TypeScript)** in `backend/`, storing counters in **Netlify Blobs**.
 - **Tests:** Vitest (unit, both packages), React Testing Library (components), Playwright (end-to-end in real
   Chromium/WebKit, including a real export that produces a playable MP4).
@@ -96,8 +96,8 @@ Single-page app, three zones:
 | thumbnail strip   |                                          |
 |  (drag to reorder)|    [Play]  0.0 / 12.4 s   scrubber       |
 | selected photo:   |                                          |
-|  earlier / later  |  format: 4:3 | 9:16 | 1:1 | 4:5          |
-|  replace / remove |  quality: 1080p | 4K (if supported)      |
+|  earlier / later  |  format: Horizontal | Vertical           |
+|  replace / remove |  quality: HD | 4K (if supported)         |
 | duration slider   |  left text / right text                  |
 +-------------------+------------------------------------------+
 | Content sections: How it works, FAQ, About the developer      |
@@ -143,8 +143,9 @@ On mobile the sidebar stacks above the stage. The controls dock into a bottom gl
     (2–3 bitmaps) and uses preview bitmaps for insets. 4K therefore works with 50 photos on phones, limited only by
     encoder support. Changing format/quality needs no re-import.
 - EXIF orientation honored.
-- Export presets: 1080p class (e.g. 1440×1080 for 4:3, 1080×1920 for 9:16, 1080×1080, 1080×1350) at ~12 Mbps;
-  4K class (2880×2160, 2160×3840, 2160×2160, 2160×2700) at ~35 Mbps when `VideoEncoder.isConfigSupported` says yes.
+- Formats (owner: same as the reference sample): Horizontal 4:3 and Vertical 3:4 only.
+  Presets: HD 1600×1200 / 1200×1600 (identical to the sample) at ~12 Mbps; 4K 2880×2160 / 2160×2880 at ~35 Mbps
+  when the encoder supports it.
   30 fps. H.264 High profile.
 - Note shown in FAQ: every video format compresses; we use high bitrates so it is visually lossless.
 

@@ -15,7 +15,7 @@
 - Product name: `Instagram Photo Pile Up Trend`. Short wordmark: `Photo Pile Up`.
 - Credit text `Made by James`, always linking to `https://www.instagram.com/james.oo.7/` (handle shown `@james.oo.7`), `target="_blank" rel="noopener noreferrer"`.
 - Site URL constant: `https://instagram-photo-pile-up-trend.netlify.app` (one constant per package; change once if the subdomain is taken).
-- Photo count: min 2, max 50.
+- Photo count: min 2, max 50 (hard cap; owner confirmed). Users can replace or remove any photo.
 - No emojis anywhere: UI copy, code, comments, commit messages.
 - Photos are never sent over the network. The app must work fully if `/api/*` fails.
 - No copying of the reference site's code or copy text.
@@ -23,7 +23,7 @@
 - TypeScript `strict: true` in both packages. No `any` in exported signatures.
 - Every animation respects `prefers-reduced-motion: reduce`.
 - Glass panels: `backdrop-filter: blur(24px) saturate(180%)`, with a solid fallback under `@supports not (backdrop-filter: blur(1px))`.
-- Export: 30 fps, H.264. Sizes and bitrates exactly as in Task 4's `EXPORT_PRESETS`.
+- Export: 30 fps, H.264, two shapes only: Horizontal 4:3 and Vertical 3:4 (owner: same format as the reference sample). Sizes and bitrates exactly as in Task 4's `EXPORT_PRESETS`.
 - Resumable workflow: every task's commit step also ticks that task in `PROGRESS.md` and writes the next task's name under "Next".
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -129,7 +129,7 @@ frontend/
 
 **Interfaces:**
 - `type EventType = 'video_created' | 'follow_click' | 'upload'`
-- `type TrackEvent = { type: EventType; photos?: number; format?: '4:3' | '9:16' | '1:1' | '4:5' }`
+- `type TrackEvent = { type: EventType; photos?: number; format?: 'horizontal' | 'vertical' }`
 - `parseEvent(body: unknown): { ok: true; event: TrackEvent } | { ok: false; error: string }` — Zod `.strict()`; `photos` integer 1..50.
 - `type Stats = { videosCreated: number; followClicks: number; uploads: number }`
 - `interface CounterStore { get(): Promise<Stats>; increment(type: EventType): Promise<Stats> }`
@@ -141,7 +141,7 @@ frontend/
 - `readJsonBody(req: Request, maxBytes = 2048): Promise<{ ok: true; value: unknown } | { ok: false; status: 400 | 413 }>`
 
 - [ ] **Step 1: Write failing tests.** Key cases:
-  - `parseEvent({type:'video_created', photos: 12, format:'9:16'})` ok; `parseEvent({type:'hack'})`, `parseEvent({type:'upload', photos: 51})`, `parseEvent({type:'upload', extra: 1})`, `parseEvent('x')`, `parseEvent(null)` all `ok:false`.
+  - `parseEvent({type:'video_created', photos: 12, format:'vertical'})` ok; `parseEvent({type:'hack'})`, `parseEvent({type:'upload', photos: 51})`, `parseEvent({type:'upload', extra: 1})`, `parseEvent('x')`, `parseEvent(null)` all `ok:false`.
   - Limiter with fake `now`: 30 `check('a')` true, 31st false, `check('b')` true, after `windowMs` advance `check('a')` true.
   - Memory store: `increment('follow_click')` twice gives `followClicks: 2`, others 0; mapping `video_created→videosCreated`, `upload→uploads`.
   - `isAllowedOrigin('https://evil.com')` false; `isAllowedOrigin('https://deploy-preview-12--instagram-photo-pile-up-trend.netlify.app')` true; `json(200,{},'https://evil.com')` has no `access-control-allow-origin`.
@@ -184,8 +184,8 @@ frontend/
 **Interfaces (produced, used by Tasks 5-11):**
 ```ts
 // types.ts
-export type Format = '4:3' | '9:16' | '1:1' | '4:5';
-export type Quality = '1080p' | '4k';
+export type Format = 'horizontal' | 'vertical';   // 4:3 and 3:4, same as the reference sample
+export type Quality = 'hd' | '4k';
 export type Landing = { x: number; y: number };          // 0..100, where this photo lands inside the NEXT photo
 export type Photo = {
   id: string; name: string; file: File | null;            // null for samples
@@ -202,8 +202,8 @@ export type FrameState = { index: number; progress: number }; // progress: eased
 - `photoSettledAtMs(i: number, n: number, scale: number): number` — the time photo i's zoom-in ends (0 for i=0).
 - `INSET_SCALE = 0.14`
 - `EXPORT_PRESETS: Record<Quality, Record<Format, { width: number; height: number }>>` and `BITRATE: Record<Quality, number>`:
-  - 1080p: `4:3 1440x1080`, `9:16 1080x1920`, `1:1 1080x1080`, `4:5 1080x1350`; bitrate `12_000_000`
-  - 4k: `4:3 2880x2160`, `9:16 2160x3840`, `1:1 2160x2160`, `4:5 2160x2700`; bitrate `35_000_000`
+  - hd: `horizontal 1600x1200`, `vertical 1200x1600` (identical to the reference sample); bitrate `12_000_000`
+  - 4k: `horizontal 2880x2160`, `vertical 2160x2880`; bitrate `35_000_000`
 - `coverRect(srcW, srcH, dstW, dstH): { sx: number; sy: number; sw: number; sh: number }` — centered crop of the source matching dst aspect.
 - `zoomFocus(landing: Landing, W: number, H: number): { fx: number; fy: number }` = `{ fx: W*landing.x/100, fy: H*landing.y/100 }`. (Zooming by `INSET_SCALE` about this point maps the full frame onto the inset rect.)
 - `insetRect(landing, W, H): { x; y; w; h }` = `w = W*INSET_SCALE`, `x = W*(1-INSET_SCALE)*landing.x/100`, same for y/H.
@@ -215,9 +215,9 @@ export type FrameState = { index: number; progress: number }; // progress: eased
   - `frameAt(0,10,1)` → `{index:0,progress:1}`; `frameAt(900+250,10,1)` → index 1, progress `0.5` (±1e-9); `frameAt(900+500,10,1)` → `{index:1,progress:1}`; `frameAt(1e9,10,1)` → `{index:9,progress:1}`; `frameAt(-5,10,1)` → index 0.
   - `photoSettledAtMs(1,10,1) === 1400`; `photoSettledAtMs(2,10,1) === 2350`.
   - `easeInOutCubic(0)===0`, `(1)===1`, `(0.5)===0.5`, monotonic over 100 samples.
-  - `coverRect(4000,1000,1440,1080)` → `sh===1000`, `sw≈1333.33`, `sx≈1333.33`, `sy===0`; `coverRect(1000,10000,1080,1920)` keeps `sw===1000` and centers vertically.
-  - `insetRect({x:0,y:0},1440,1080)` → `{x:0,y:0,w:201.6,h:151.2}`; `{x:100,y:100}` puts the rect flush bottom-right; `landingFromPointer` of an inset's center round-trips to its landing; pointer outside frame clamps to 0/100.
-  - Every `EXPORT_PRESETS` entry has even width and height and matches its format's aspect ratio within 0.5%.
+  - `coverRect(4000,1000,1600,1200)` → `sh===1000`, `sw≈1333.33`, `sx≈1333.33`, `sy===0`; `coverRect(1000,10000,1200,1600)` keeps `sw===1000` and centers vertically.
+  - `insetRect({x:0,y:0},1600,1200)` → `{x:0,y:0,w:224,h:168}`; `{x:100,y:100}` puts the rect flush bottom-right; `landingFromPointer` of an inset's center round-trips to its landing; pointer outside frame clamps to 0/100.
+  - Every `EXPORT_PRESETS` entry has even width and height and matches 4:3 (horizontal) or 3:4 (vertical) within 0.5%.
 - [ ] **Step 2:** `npm test -w frontend` — FAIL. **Step 3:** implement. **Step 4:** PASS.
 - [ ] **Step 5: Commit** `feat(render): timeline, easing and geometry`.
 
@@ -246,7 +246,7 @@ export type FrameState = { index: number; progress: number }; // progress: eased
 - [ ] **Step 1:** `recordingContext.ts`: a fake 2D context class that records `drawImage`, `translate`, `scale`, `save`, `restore`, `fillText`, `strokeRect` calls with arguments, and tracks the current transform scale. Fake images are `{width, height}` objects.
 - [ ] **Step 2: Write failing tests:**
   - 3 photos, `{index:2, progress:1}`: drawImage called for indices 2, 1, 0 in that order (outer first); the second draw happens at accumulated scale 0.14, the third at 0.0196.
-  - 50 photos settled at index 49: recursion stops once layer width < 1.5 px (for W=1440, depth ≤ 4); no stack overflow.
+  - 50 photos settled at index 49: recursion stops once layer width < 1.5 px (for W=1600, depth ≤ 4); no stack overflow.
   - `{index:1, progress:0}`: effective transform maps the previous photo's inset rect onto `0,0,W,H` (check accumulated scale for photo 0 equals 1 within 1e-6).
   - getImage receives `onScreenScale` 1 for the outer layer when settled and `>0.9` for layer 0 at progress 0.
   - A 10:1 panorama source passes a `coverRect` crop (no distortion: `sw/sh === W/H`).
@@ -293,7 +293,7 @@ export type FrameState = { index: number; progress: number }; // progress: eased
 **Interfaces:**
 ```ts
 export type EditorState = { photos: Photo[]; selectedId: string | null; settings: Settings; exporting: boolean };
-export const DEFAULT_SETTINGS: Settings = { format: '4:3', quality: '1080p', durationScale: 1, textLeft: '', textRight: '' };
+export const DEFAULT_SETTINGS: Settings = { format: 'horizontal', quality: 'hd', durationScale: 1, textLeft: '', textRight: '' };
 export type EditorAction =
   | { type: 'add'; photos: Photo[] }                 // replaces the list if it currently holds only samples; truncates at MAX_PHOTOS
   | { type: 'remove'; id: string }
@@ -332,17 +332,17 @@ export function initialState(samples: Photo[]): EditorState;
 - `canExportQuality(q: Quality, f: Format): Promise<boolean>` — mediabunny `canEncodeVideo('avc', { width, height, bitrate })`.
 - `exportVideo(o: ExportOptions): Promise<ExportResult>`
   - Primary: if `canExportQuality` true — `OffscreenCanvas` (or hidden canvas) at preset size; mediabunny `Output` with `Mp4OutputFormat({ fastStart: 'in-memory' })`, `BufferTarget`, `CanvasSource(canvas, { codec: 'avc', bitrate: BITRATE[q] })`; for frame `f` in `0..ceil(total/1000*30)`: compute `frameAt(f*1000/30, ...)`, pre-fetch needed full-res bitmaps via `FullResCache` (layers with `onScreenScale > 0.25` use full-res, others preview), `renderFrame`, `await source.add(f/30, 1/30)`, `onProgress(f/frames)`, check `signal.aborted` → throw `AbortError` after `output.cancel()`. Finalize, return `{ mime:'video/mp4', ext:'mp4', usedFallback:false }`. Clear cache in `finally`.
-  - Fallback (no WebCodecs avc, or 4k unsupported → drop to 1080p first): `canvas.captureStream(30)` + `MediaRecorder` trying `video/mp4;codecs=avc1`, `video/mp4`, `video/webm;codecs=vp9`, `video/webm` with `videoBitsPerSecond: 12_000_000`; draw in real time with rAF; derive `ext` from the recorder's actual `mimeType`; `usedFallback: true`.
+  - Fallback (no WebCodecs avc; if only 4k is unsupported, drop to hd first): `canvas.captureStream(30)` + `MediaRecorder` trying `video/mp4;codecs=avc1`, `video/mp4`, `video/webm;codecs=vp9`, `video/webm` with `videoBitsPerSecond: 12_000_000`; draw in real time with rAF; derive `ext` from the recorder's actual `mimeType`; `usedFallback: true`.
   - Before rendering: `await document.fonts.load('48px "Instrument Serif"')`.
-- `exportFilename(settings: Settings, ext: string): string` → `photo-pile-up-<format with ':' replaced by 'x'>-<quality>.<ext>`, e.g. `photo-pile-up-9x16-4k.mp4`.
+- `exportFilename(settings: Settings, ext: string): string` → `photo-pile-up-<format>-<quality>.<ext>`, e.g. `photo-pile-up-vertical-4k.mp4`.
 - `triggerDownload(blob: Blob, filename: string): void` — object URL + temporary `<a download>`, revoke after 60 s.
 
 - [ ] **Step 1: Write failing tests:**
   - Fingerprint changes when order, a landing, format, quality, durationScale or text changes; identical inputs → identical string.
   - `exportVideo` with mediabunny mocked (`vi.mock('mediabunny')`) and a fake canvas: 2 photos at scale 1 adds `ceil(2600/1000*30) = 78` frames; progress reaches 1; aborting mid-way rejects with `AbortError` and calls `output.cancel()` and `FullResCache.clear()`.
-  - When `canEncodeVideo` is false for 4k but true for 1080p, export uses the 1080p preset.
+  - When `canEncodeVideo` is false for 4k but true for hd, export uses the hd preset.
   - Fallback picks `webm` ext when recorder mimeType is `video/webm;codecs=vp9`.
-  - `exportFilename({...DEFAULT_SETTINGS, format:'9:16', quality:'4k'}, 'mp4') === 'photo-pile-up-9x16-4k.mp4'`.
+  - `exportFilename({...DEFAULT_SETTINGS, format:'vertical', quality:'4k'}, 'mp4') === 'photo-pile-up-vertical-4k.mp4'`.
 - [ ] **Step 2:** FAIL → implement → PASS. Real encoding is verified end-to-end in Task 13.
 - [ ] **Step 3: Commit** `feat(export): WebCodecs MP4 export with MediaRecorder fallback`.
 
@@ -412,7 +412,7 @@ export function initialState(samples: Photo[]): EditorState;
   - Copy limits line: `Add 2 to 50 photos`. Counter `<n> / 50`.
   - Selecting a thumbnail (photo i, not last): seek to `photoSettledAtMs(i+1, ...)`, pause, highlight inset of i inside i+1, enable landing drag; hint `Drag the highlighted photo to choose where it lands in the next one.` Last photo: hint `This is the final photo.`
   - ThumbStrip: Motion `Reorder` for drag reorder, keyboard: arrow keys move selection, `PhotoControls` buttons `Move earlier`, `Move later`, `Replace`, `Remove` (Lucide icons + labels), `Back to sample photos` link-button when user photos exist.
-  - Stage meta line (Geist Mono): `<format> · <W> × <H> · <s.s> s`. `FormatPicker`: segmented control `Landscape 4:3`, `Reels 9:16`, `Square 1:1`, `Portrait 4:5`; quality segmented `1080p` / `4K`, 4K disabled with tooltip `Not supported on this device` when `canExportQuality` is false.
+  - Stage meta line (Geist Mono): `<4:3|3:4> · <W> × <H> · <s.s> s`. `FormatPicker`: segmented control `Horizontal` / `Vertical` (same as the reference sample); quality segmented `HD` / `4K`, 4K disabled with tooltip `Not supported on this device` when `canExportQuality` is false.
   - `DurationControl`: range 50..200 (= scale ×100), labels `Faster` / `Slower`, value `s.s s`, `Default` resets (disabled at 1).
   - `TextInputs`: `Left text (optional)`, `Right text (optional)`, maxLength 40.
   - Download: disabled when fewer than 2 photos or exporting. Click → if `unlocked` start export else open `FollowGateModal`; modal `onDownload` → close and start export. Export: dispatch `setExporting(true)`, `ExportProgress` glass card with progress ring, percent, `Cancel`; on success `triggerDownload`, `trackEvent('video_created', {photos, format})`, cache `{fingerprint, blob}` so the same fingerprint downloads instantly; on `usedFallback` show `For the best MP4, open this page in Chrome or Safari.`; on error show `Something went wrong while making your video. Please try again.`; always `setExporting(false)`.
@@ -428,7 +428,7 @@ export function initialState(samples: Photo[]): EditorState;
   - Second download with unchanged fingerprint calls `triggerDownload` without calling `exportVideo` again.
   - `usePlayback`: `seek(-10)` → 0, `seek(total+1)` → total.
 - [ ] **Step 2:** FAIL → implement → PASS.
-- [ ] **Step 3:** Manual check in `npm run dev`: upload real phone photos, drag an inset, play, switch formats and themes, export 1080p and 4K, open the MP4 in the system player.
+- [ ] **Step 3:** Manual check in `npm run dev`: upload real phone photos, drag an inset, play, switch formats and themes, export HD and 4K, open the MP4 in the system player.
 - [ ] **Step 4: Commit** `feat(ui): editor, stage, playback and export flow`.
 
 ---
@@ -442,9 +442,9 @@ export function initialState(samples: Photo[]): EditorState;
 
 **Decisions:**
 - `<title>`: `Instagram Photo Pile Up Trend - Free Photo Pile Up Video Maker`
-- Meta description: `Make the viral Instagram photo pile up trend video in seconds. Add 2 to 50 photos, each one shrinks into the next, then download a sharp MP4 for Reels. Free, private, no sign up.`
+- Meta description: `Make the viral Instagram photo pile up trend video in seconds. Add 2 to 50 photos, each one shrinks into the next, then download a sharp MP4 for Instagram. Free, private, no sign up.`
 - Canonical, `og:*` (type website, image 1200x630 absolute URL), `twitter:card summary_large_image`, `theme-color` for both schemes, `lang="en"`.
-- Body: `<header>` placeholder for React, `<main>` with `<div id="app">` (React mounts editor here) and an `<h1>Instagram Photo Pile Up Trend</h1>` + intro paragraph rendered statically inside the sidebar slot that React hydrates over (React renders the same H1 text), then static `<section>`s below the editor, each with an H2 phrased as the question and a direct 40-60 word answer first: `What is the Instagram photo pile up trend?`, `How do you make a photo pile up video?` (ordered list of 4 steps), `How to post your photo pile up on Instagram Reels`, `Photo pile up ideas` (year recap, travel dump, glow up, friendship, pet, baby first year), `FAQ` (`Is it free?`, `Are my photos uploaded?` - no, they never leave your device, `How many photos can I use?` - 2 to 50, `What quality is the video?` - up to 4K MP4, visually lossless, `Does it work on iPhone?`, `Why do I need to follow on Instagram?`), `Made by James` (role Full-stack developer, follow button), `<footer>` with credit and `Your photos never leave your device.`
+- Body: `<header>` placeholder for React, `<main>` with `<div id="app">` (React mounts editor here) and an `<h1>Instagram Photo Pile Up Trend</h1>` + intro paragraph rendered statically inside the sidebar slot that React hydrates over (React renders the same H1 text), then static `<section>`s below the editor, each with an H2 phrased as the question and a direct 40-60 word answer first: `What is the Instagram photo pile up trend?`, `How do you make a photo pile up video?` (ordered list of 4 steps), `How to post your photo pile up on Instagram Reels`, `Photo pile up ideas` (year recap, travel dump, glow up, friendship, pet, baby first year), `FAQ` (`Is it free?`, `Are my photos uploaded?` - no, they never leave your device, `How many photos can I use?` - 2 to 50, `What quality is the video?` - 1600x1200 HD or 4K MP4, horizontal or vertical, visually lossless, `Does it work on iPhone?`, `Why do I need to follow on Instagram?`), `Made by James` (role Full-stack developer, follow button), `<footer>` with credit and `Your photos never leave your device.`
 - JSON-LD (one `@graph`): `WebSite`, `WebApplication` (applicationCategory `MultimediaApplication`, `offers` price 0, `operatingSystem` Any, `creator` → Person), `HowTo` (the 4 steps), `FAQPage` (same Q/A text as the page), `Person` (`name` James, `url` and `sameAs` Instagram URL, `jobTitle` Full-stack developer).
 - `robots.txt` allows all, including `GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`; `Sitemap:` line. `sitemap.xml` single URL with `lastmod 2026-12-15`. `llms.txt`: title, one-paragraph summary, key facts (free, 2-50 photos, MP4 up to 4K, private, made by James @james.oo.7 with URL), how-to steps, FAQ.
 - OG image: `og-image.mjs` launches Playwright Chromium, renders an HTML card (dark glass, nested photo stack illustration, title in Instrument Serif, `Made by James`), screenshots 1200x630 to `public/og-image.png`. Run once and commit the PNG.
@@ -467,7 +467,7 @@ export function initialState(samples: Photo[]): EditorState;
 - `inspectMp4(buf: Buffer): { hasFtyp: boolean; hasMoov: boolean; moovBeforeMdat: boolean; width: number; height: number; durationSec: number }` — walks top-level boxes, reads `mvhd` timescale/duration and video `tkhd` width/height (16.16 fixed).
 - Playwright projects: `chromium` and `webkit` for `editor.spec.ts`; `chrome` (channel `chrome`) for `export.spec.ts`. `webServer`: `npm run build && npx vite preview --port 4173`. `/api/*` is absent in preview, which exercises Review Focus 5.
 
-- [ ] **Step 1:** Unit test `inspectMp4` against a hand-built box sequence (ftyp, moov with mvhd timescale 1000 duration 2600 and tkhd 1440x1080, mdat) → values match, `moovBeforeMdat` true.
+- [ ] **Step 1:** Unit test `inspectMp4` against a hand-built box sequence (ftyp, moov with mvhd timescale 1000 duration 2600 and tkhd 1600x1200, mdat) → values match, `moovBeforeMdat` true.
 - [ ] **Step 2:** `editor.spec.ts`:
   - Upload 2 PNGs via `setInputFiles` buffers → counter `2 / 50`, samples gone.
   - Upload 50, then 1 more → counter stays `50 / 50`, status `1 photo was not added. The maximum is 50.`.
@@ -476,7 +476,7 @@ export function initialState(samples: Photo[]): EditorState;
   - Theme toggle persists after reload with no flash (`data-theme` correct on `DOMContentLoaded`).
   - Download opens the modal; the follow link has the exact Instagram href; clicking it (intercept popup and close) enables Download.
   - No `console.error` during the run, even though `/api/*` returns 404.
-- [ ] **Step 3:** `export.spec.ts` (chrome channel): set `ppu:followed`, upload 3 PNGs, choose `Reels 9:16`, `1080p`, click Download, wait for the `download` event (timeout 120 s), read the file, `inspectMp4` → `hasFtyp`, `hasMoov`, `moovBeforeMdat`, `1080x1920`, duration `3.5 ± 0.1` s (`totalDurationMs(3,1) = 3500`). Second test: start export, click Cancel, controls re-enabled, a new export then succeeds.
+- [ ] **Step 3:** `export.spec.ts` (chrome channel): set `ppu:followed`, upload 3 PNGs, choose `Vertical`, `HD`, click Download, wait for the `download` event (timeout 120 s), read the file, `inspectMp4` → `hasFtyp`, `hasMoov`, `moovBeforeMdat`, `1200x1600`, duration `3.5 ± 0.1` s (`totalDurationMs(3,1) = 3500`). Second test: start export, click Cancel, controls re-enabled, a new export then succeeds.
 - [ ] **Step 4:** `npx playwright install chromium webkit` then `npm run test:e2e` — all pass. If the `chrome` channel is not installed locally, `npx playwright install chrome`.
 - [ ] **Step 5: Commit** `test(e2e): editor flows and real MP4 export`.
 
