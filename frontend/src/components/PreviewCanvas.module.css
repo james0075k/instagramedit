@@ -1,0 +1,22 @@
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  touch-action: pan-y;
+}
+
+.editable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.editable:active {
+  cursor: grabbing;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}

@@ -1,0 +1,36 @@
+.layout {
+  width: min(1200px, calc(100% - 24px));
+  margin: 20px auto 48px;
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) 1fr;
+  align-items: start;
+  gap: 20px;
+}
+
+.settings {
+  gap: 18px;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+    max-width: 720px;
+  }
+}
+
+@media (max-width: 640px) {
+  .layout {
+    width: calc(100% - 20px);
+    margin-top: 14px;
+    gap: 14px;
+  }
+}
+
+/* Phones: playback docks as a sticky glass sheet at the bottom of the screen. */
+@media (max-width: 640px) {
+  .dock {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 15;
+  }
+}

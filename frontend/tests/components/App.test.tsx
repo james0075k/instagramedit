@@ -1,0 +1,240 @@
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../../src/App'
+import { createSamplePhotos } from '../../src/photos/samples'
+import { loadPhotos } from '../../src/photos/load'
+import { canExportQuality, exportVideo, type ExportOptions } from '../../src/export/exportVideo'
+import { triggerDownload } from '../../src/export/download'
+import type { Photo } from '../../src/types'
+import { mockMatchMedia, type MockMediaQuery } from '../helpers/matchMedia'
+
+vi.mock('../../src/photos/samples', () => ({ createSamplePhotos: vi.fn() }))
+vi.mock('../../src/photos/load', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/photos/load')>()),
+  loadPhotos: vi.fn(),
+}))
+vi.mock('../../src/export/exportVideo', () => ({ exportVideo: vi.fn(), canExportQuality: vi.fn() }))
+vi.mock('../../src/export/download', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/export/download')>()),
+  triggerDownload: vi.fn(),
+}))
+
+function fakePhoto(i: number, sample: boolean, file: File | null = null): Photo {
+  return {
+    id: `${sample ? 's' : 'u'}${i}-${Math.random().toString(36).slice(2)}`,
+    name: file?.name ?? `Sample ${i + 1}`,
+    file,
+    preview: { width: 160, height: 120, close: vi.fn() } as unknown as ImageBitmap,
+    width: 1600,
+    height: 1200,
+    landing: { x: 80, y: 80 },
+    sample,
+  }
+}
+
+const jpeg = (name: string) => new File(['x'], name, { type: 'image/jpeg' })
+
+// jsdom has no canvas: hand out a context whose every method is a no-op.
+function noopContext(): CanvasRenderingContext2D {
+  return new Proxy({} as Record<string | symbol, unknown>, {
+    get(target, key) {
+      if (key in target) return target[key]
+      return () => undefined
+    },
+    set(target, key, value) {
+      target[key] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+}
+
+let media: MockMediaQuery
+
+beforeEach(() => {
+  localStorage.clear()
+  media = mockMatchMedia(true)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 202 })))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    (() => noopContext()) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+  )
+  vi.mocked(createSamplePhotos).mockImplementation(async () => [0, 1, 2].map((i) => fakePhoto(i, true)))
+  vi.mocked(loadPhotos).mockImplementation(async (files: File[], start: number) => ({
+    photos: files.map((f, k) => fakePhoto(start + k, false, f)),
+    rejected: [],
+  }))
+  vi.mocked(canExportQuality).mockResolvedValue(true)
+  vi.mocked(exportVideo).mockReset()
+  vi.mocked(triggerDownload).mockReset()
+})
+
+afterEach(() => {
+  // Unmount before the canvas stub is restored, so no late draw reaches jsdom's getContext.
+  cleanup()
+  media.restore()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+async function renderReady() {
+  const user = userEvent.setup()
+  render(<App />)
+  const download = screen.getByRole('button', { name: 'Download video' })
+  await waitFor(() => expect(download).toBeEnabled())
+  return { user, download }
+}
+
+const thumbs = () => screen.getAllByRole('button', { name: /^Photo \d+ of \d+/ })
+
+describe('App', () => {
+  it('renders the sample state with Download enabled and exactly one h1', async () => {
+    await renderReady()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Instagram Photo Pile Up Trend')
+    expect(screen.getByRole('link', { name: /Made by James/ })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/james.oo.7/',
+    )
+    expect(screen.getByText('Add 2 to 50 photos')).toBeInTheDocument()
+    expect(thumbs()).toHaveLength(3)
+    expect(document.body.textContent ?? '').not.toMatch(/\p{Extended_Pictographic}/u)
+  })
+
+  it('uploading 3 files replaces the samples and announces it', async () => {
+    const { user } = await renderReady()
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg'), jpeg('c.jpg')])
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('3 photos added'))
+    expect(vi.mocked(loadPhotos)).toHaveBeenCalledWith(expect.any(Array), 0)
+    expect(vi.mocked(loadPhotos).mock.calls[0][0]).toHaveLength(3)
+    expect(thumbs()).toHaveLength(3)
+    expect(thumbs()[0]).toHaveAccessibleName(/a\.jpg/)
+    expect(screen.getByRole('button', { name: 'Back to sample photos' })).toBeInTheDocument()
+  })
+
+  it('removing photos until 1 remains disables Download', async () => {
+    const { user, download } = await renderReady()
+    await user.click(thumbs()[0])
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(thumbs()).toHaveLength(2)
+    expect(download).toBeEnabled()
+    await user.click(thumbs()[0])
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(thumbs()).toHaveLength(1)
+    expect(download).toBeDisabled()
+  })
+
+  it('Download without the follow flag opens the modal', async () => {
+    const { user, download } = await renderReady()
+    await user.click(download)
+    expect(screen.getByRole('dialog', { name: 'One last step' })).toBeInTheDocument()
+    expect(exportVideo).not.toHaveBeenCalled()
+  })
+
+  it('Download with the follow flag calls exportVideo directly', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockResolvedValue({
+      blob: new Blob(['v']),
+      mime: 'video/mp4',
+      ext: 'mp4',
+      usedFallback: false,
+    })
+    const { user, download } = await renderReady()
+    await user.click(download)
+    await waitFor(() => expect(exportVideo).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'One last step' })).toBeNull()
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1))
+  })
+
+  it('disables editing during a pending export and Cancel aborts and re-enables', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    let signal: AbortSignal | undefined
+    vi.mocked(exportVideo).mockImplementation(
+      (o: ExportOptions) =>
+        new Promise((_, reject) => {
+          signal = o.signal
+          o.signal.addEventListener('abort', () => reject(new DOMException('Export cancelled', 'AbortError')))
+        }),
+    )
+    const { user, download } = await renderReady()
+    await user.click(thumbs()[0])
+    await user.click(download)
+    await waitFor(() => expect(exportVideo).toHaveBeenCalled())
+
+    const upload = screen.getByRole('button', { name: 'Upload photos' })
+    const remove = screen.getByRole('button', { name: 'Remove' })
+    const horizontal = screen.getByRole('radio', { name: 'Horizontal' })
+    const vertical = screen.getByRole('radio', { name: 'Vertical' })
+    const duration = screen.getByRole('slider', { name: 'Duration' })
+    for (const el of [upload, remove, horizontal, vertical, duration]) expect(el).toBeDisabled()
+    expect(download).toBeDisabled()
+
+    const progress = screen.getByRole('group', { name: 'Making your video' })
+    await user.click(within(progress).getByRole('button', { name: 'Cancel' }))
+    expect(signal?.aborted).toBe(true)
+    await waitFor(() => expect(upload).toBeEnabled())
+    for (const el of [remove, horizontal, vertical, duration]) expect(el).toBeEnabled()
+    expect(screen.getByRole('status')).not.toHaveTextContent(/went wrong/)
+  })
+
+  it('a second download with an unchanged fingerprint reuses the file', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockResolvedValue({
+      blob: new Blob(['v']),
+      mime: 'video/mp4',
+      ext: 'mp4',
+      usedFallback: false,
+    })
+    const { user, download } = await renderReady()
+    await user.click(download)
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(download).toBeEnabled())
+    await user.click(download)
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(2))
+    expect(exportVideo).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed 4K export retries once in HD and says so', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo)
+      .mockRejectedValueOnce(new Error('encoder'))
+      .mockResolvedValueOnce({ blob: new Blob(['v']), mime: 'video/mp4', ext: 'mp4', usedFallback: false })
+    const { user, download } = await renderReady()
+    await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled())
+    await user.click(screen.getByRole('radio', { name: '4K' }))
+    await user.click(download)
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('4K was not possible on this device, made an HD video instead.'),
+    )
+    expect(vi.mocked(exportVideo).mock.calls[1][0].settings.quality).toBe('hd')
+    expect(triggerDownload).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the generic error when an HD export fails', async () => {
+    localStorage.setItem('ppu:followed', '1')
+    vi.mocked(exportVideo).mockRejectedValue(new Error('boom'))
+    const { user, download } = await renderReady()
+    await user.click(download)
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Something went wrong while making your video. Please try again.',
+      ),
+    )
+    await act(async () => {})
+    expect(download).toBeEnabled()
+  })
+
+  it('selecting a photo shows the landing hint, the last one says it is final', async () => {
+    const { user } = await renderReady()
+    await user.click(thumbs()[0])
+    expect(screen.getByText('Drag the highlighted photo to choose where it lands in the next one.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Photo 1 is highlighted inside photo 2/ })).toHaveAttribute('tabindex', '0')
+    await user.click(thumbs()[2])
+    expect(screen.getByText('This is the final photo.')).toBeInTheDocument()
+  })
+
+  it('disables 4K when the device cannot encode it', async () => {
+    vi.mocked(canExportQuality).mockResolvedValue(false)
+    await renderReady()
+    await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeDisabled())
+  })
+})

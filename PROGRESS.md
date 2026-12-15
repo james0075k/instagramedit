@@ -23,15 +23,17 @@
 - [x] 8. Video export
 - [x] 9. Design system, theme and app shell
 - [x] 10. API client and follow gate
-- [ ] 11. Editor UI
+- [x] 11. Editor UI
 - [ ] 12. SEO, GEO, content and headers
 - [ ] 13. End-to-end tests
 - [ ] 14. Deploy to Netlify and hand-off
 
 ## Next
 
-Task 11: Editor UI
+Task 12: SEO, GEO, content and headers
 
 ## Decisions
+
+Task 11: the editor is verified by unit/component tests and a production build; a hands-on browser pass (real photos, inset drag, HD/4K export, playing the MP4) is still owed and is covered by Task 13 end-to-end tests. The encoder (mediabunny) is lazy-loaded as its own chunk.
 
 Design spec: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.
