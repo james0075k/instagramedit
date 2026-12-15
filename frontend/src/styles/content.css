@@ -2,7 +2,7 @@
 
 /* Static hero from index.html. Mirrors Sidebar's hero metrics so the swap to the React app does not shift layout. */
 .hero-placeholder {
-  width: min(1200px, calc(100% - 24px));
+  width: min(var(--content-max), calc(100% - 24px));
   margin: 88px auto 0; /* clears the app's top bar, which mounts later */
   padding: 8px 4px 6px;
 }
@@ -44,8 +44,13 @@
   margin: 0;
 }
 
+.hero-placeholder__credits {
+  display: grid;
+  gap: 12px;
+}
+
 .hero-placeholder .hero-placeholder__privacy {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.45;
   min-height: 19px;
@@ -54,6 +59,15 @@
 @media (max-width: 960px) {
   .hero-placeholder > * {
     max-width: none;
+  }
+}
+
+@media (max-width: 960px) and (min-width: 641px) {
+  .hero-placeholder__credits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
   }
 }
 
@@ -273,6 +287,8 @@
 }
 
 .content__footer a {
+  display: inline-block;
+  padding: 12px 4px; /* 44px touch target */
   color: var(--ink);
   text-underline-offset: 3px;
 }

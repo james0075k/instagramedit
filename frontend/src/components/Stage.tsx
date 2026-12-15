@@ -19,6 +19,10 @@ export interface StageProps {
   highlightIndex?: number
   hint: string
   onLandingDrag?(landing: Landing): void
+  /** Playback controls, kept with the preview so both always fit on screen together. */
+  controls?: ReactNode
+  className?: string
+  /** Content below the preview (the video settings). */
   children?: ReactNode
 }
 
@@ -33,6 +37,8 @@ export function Stage({
   highlightIndex,
   hint,
   onLandingDrag,
+  controls,
+  className,
   children,
 }: StageProps) {
   const { width, height } = EXPORT_PRESETS[settings.quality][settings.format]
@@ -41,40 +47,48 @@ export function Stage({
   const state = frameAt(timeMs, photos.length, settings.durationScale)
 
   return (
-    <section className={styles.stage} aria-label="Preview">
-      <m.div variants={revealItem} className={`${styles.frameWrap} glass`}>
-        <p className={styles.meta}>
-          <span>{ratio}</span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {width} × {height}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{(totalMs / 1000).toFixed(1)} s</span>
-        </p>
-        <div className={styles.backdrop}>
-          <div className={styles.frame} style={{ '--ar': ar } as CSSProperties}>
-            {!ready ? (
-              <div className={styles.skeleton} aria-label="Loading sample photos" role="img" />
-            ) : photos.length === 0 ? (
-              <div className={styles.empty}>
-                <ImagePlus aria-hidden="true" />
-                <p>Add 2 to 50 photos to start.</p>
-              </div>
-            ) : (
-              <PreviewCanvas
-                photos={photos}
-                settings={settings}
-                state={state}
-                clock={clock}
-                highlightIndex={highlightIndex}
-                onLandingDrag={onLandingDrag}
-              />
-            )}
+    <section
+      className={[styles.stage, className].filter(Boolean).join(' ')}
+      aria-label="Preview"
+      data-controls={controls ? '' : undefined}
+      style={{ '--ar': ar } as CSSProperties}
+    >
+      <div className={styles.viewer}>
+        <m.div variants={revealItem} className={`${styles.frameWrap} glass`}>
+          <p className={styles.meta}>
+            <span>{ratio}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {width} × {height}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{(totalMs / 1000).toFixed(1)} s</span>
+          </p>
+          <div className={styles.backdrop}>
+            <div className={styles.frame} data-frame="">
+              {!ready ? (
+                <div className={styles.skeleton} aria-label="Loading sample photos" role="img" />
+              ) : photos.length === 0 ? (
+                <div className={styles.empty}>
+                  <ImagePlus aria-hidden="true" />
+                  <p>Add 2 to 50 photos to start.</p>
+                </div>
+              ) : (
+                <PreviewCanvas
+                  photos={photos}
+                  settings={settings}
+                  state={state}
+                  clock={clock}
+                  highlightIndex={highlightIndex}
+                  onLandingDrag={onLandingDrag}
+                />
+              )}
+            </div>
           </div>
-        </div>
-        <p className={styles.hint}>{hint}</p>
-      </m.div>
+          <p className={styles.hint}>{hint}</p>
+        </m.div>
+        {controls}
+      </div>
       {children}
     </section>
   )

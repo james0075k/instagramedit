@@ -8,9 +8,28 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  /* Snapping aligns the first thumb with the padding edge, so the strip rests at scrollLeft 0 (no start fade). */
+  scroll-padding-inline: 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
   min-height: 86px;
+  --fade: 36px;
+}
+
+/* Edges that hide more thumbnails fade out (see scrollFade.ts). */
+.strip[data-fade='end'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+
+.strip[data-fade='start'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+}
+
+.strip[data-fade='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
 }
 
 .item {

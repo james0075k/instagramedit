@@ -1,14 +1,45 @@
+/*
+ * The preview is the hero: the viewer (frame card + playback bar) takes its natural height when the column width
+ * limits it, and is capped to the viewport otherwise, so the preview and its controls always fit on screen together.
+ * The numbers below mirror the card's chrome; App sets --stage-offset per layout.
+ */
 .stage {
+  /* Frame aspect ratio; Stage sets it inline from the chosen format. */
+  --ar: 1.3333;
+  --wrap-pad: 14px;
+  --bd-pad: clamp(10px, 2vw, 24px);
+  /* Card chrome above and below the backdrop: paddings, borders, meta line, hint line and the gaps between them. */
+  --chrome-v: 94px;
+  /* Card and backdrop borders plus the card's side paddings. */
+  --chrome-h: calc(2 * var(--wrap-pad) + 4px);
+  --controls-h: 0px;
+  --stage-offset: 112px;
+  --viewer-min: 320px;
   display: grid;
   align-content: start;
+  gap: 14px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Playback bar (60px) and the gap above it. */
+.stage[data-controls] {
+  --controls-h: 74px;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   min-width: 0;
 }
 
 .frameWrap {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  padding: 14px 14px 12px;
+  min-height: 0;
+  padding: var(--wrap-pad) var(--wrap-pad) 12px;
   border-radius: var(--r-lg);
 }
 
@@ -28,7 +59,7 @@
 .backdrop {
   display: grid;
   place-items: center;
-  padding: clamp(12px, 3vw, 32px);
+  padding: var(--bd-pad);
   border-radius: var(--r-md);
   background:
     radial-gradient(circle, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px,
@@ -37,10 +68,9 @@
 }
 
 .frame {
-  --ar: 1.3333;
   position: relative;
   aspect-ratio: var(--ar);
-  width: min(100%, calc(max(320px, 100dvh - 300px) * var(--ar)));
+  width: min(100%, calc(max(240px, 100dvh - 330px) * var(--ar)));
   border-radius: 10px;
   overflow: hidden;
   background: #000;
@@ -101,16 +131,54 @@
   font-size: 13.5px;
 }
 
-@media (max-width: 640px) {
-  .frameWrap {
-    padding: 10px 10px 8px;
+@supports (container-type: size) {
+  .viewer {
+    height: min(
+      max(var(--viewer-min), 100dvh - var(--stage-offset)),
+      (100cqw - var(--chrome-h) - 2 * var(--bd-pad)) / var(--ar) + 2 * var(--bd-pad) + var(--chrome-v) +
+        var(--controls-h)
+    );
+  }
+
+  .frameWrap,
+  .backdrop {
+    flex: 1 1 0;
   }
 
   .backdrop {
-    padding: 10px;
+    min-height: 0;
+    container-type: size;
   }
 
   .frame {
-    width: min(100%, calc(max(280px, 100dvh - 260px) * var(--ar)));
+    width: min(100cqw, 100cqh * var(--ar));
+  }
+}
+
+@media (max-width: 640px) {
+  .stage {
+    --wrap-pad: 10px;
+    --bd-pad: 10px;
+    /* The hint wraps to two lines on phones. */
+    --chrome-v: 106px;
+    --viewer-min: 220px;
+  }
+
+  .frameWrap {
+    padding: 10px 10px 8px;
+  }
+}
+
+/* Short landscape screens (phones on their side): drop the meta and hint lines to give the frame the height. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .stage {
+    --chrome-v: 32px;
+    --bd-pad: 8px;
+    --viewer-min: 200px;
+  }
+
+  .meta,
+  .hint {
+    display: none;
   }
 }

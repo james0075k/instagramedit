@@ -1,8 +1,9 @@
 import { Reorder, useDragControls } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { coverRect } from '../render/geometry'
 import type { Photo } from '../types'
+import { scrollFade, type ScrollFade } from './scrollFade'
 import styles from './ThumbStrip.module.css'
 
 export interface ThumbStripProps {
@@ -100,6 +101,22 @@ function ThumbItem({ photo, index, count, selected, disabled, onSelect, onKeyDow
 export function ThumbStrip({ photos, selectedId, disabled, onSelect, onReorder }: ThumbStripProps) {
   const listRef = useRef<HTMLOListElement>(null)
   const ids = photos.map((p) => p.id)
+  const [fade, setFade] = useState<ScrollFade>('none')
+
+  // Fade whichever edge hides more thumbnails, so a cut-off thumb reads as "scroll for more".
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const update = () => setFade(scrollFade(list.scrollLeft, list.clientWidth, list.scrollWidth))
+    update()
+    list.addEventListener('scroll', update, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    observer?.observe(list)
+    return () => {
+      list.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [photos.length])
 
   function handleReorder(next: string[]) {
     const move = diffMove(ids, next)
@@ -141,6 +158,7 @@ export function ThumbStrip({ photos, selectedId, disabled, onSelect, onReorder }
       onReorder={handleReorder}
       layoutScroll
       className={styles.strip}
+      data-fade={fade}
       aria-label="Photos in order. Use the arrow keys to move between photos."
     >
       {photos.map((photo, index) => (

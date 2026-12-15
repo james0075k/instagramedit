@@ -3,7 +3,7 @@
   top: 12px;
   z-index: 20;
   margin: 12px auto 0;
-  width: min(1200px, calc(100% - 24px));
+  width: min(var(--content-max), calc(100% - 24px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -40,6 +40,14 @@
 
 .themeIcon {
   display: inline-flex;
+}
+
+/* Short landscape screens: the bar scrolls away with the page so the preview gets the height. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .bar {
+    position: relative;
+    top: 0;
+  }
 }
 
 @media (max-width: 480px) {

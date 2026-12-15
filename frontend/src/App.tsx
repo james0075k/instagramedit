@@ -12,6 +12,7 @@ import { PhotosPanel } from './components/PhotosPanel'
 import { PhoneDock } from './components/PhoneDock'
 import { PlaybackBar } from './components/PlaybackBar'
 import { RestoreBanner } from './components/RestoreBanner'
+import { Hero } from './components/Hero'
 import { Sidebar } from './components/Sidebar'
 import { Stage } from './components/Stage'
 import { StatusRegion, type StatusMessage } from './components/StatusRegion'
@@ -346,7 +347,38 @@ export default function App() {
         initial={motionOff ? false : 'hidden'}
         animate="show"
       >
-        <Sidebar>
+        <Hero className={styles.hero} />
+        <Stage
+          ready={samples !== null || n > 0}
+          photos={photos}
+          settings={settings}
+          timeMs={playback.timeMs}
+          totalMs={totalMs}
+          clock={playback.clock}
+          highlightIndex={highlightIndex}
+          hint={hint}
+          onLandingDrag={exporting ? undefined : dragLanding}
+          controls={phone ? undefined : <m.div variants={revealItem}>{playbackBar}</m.div>}
+          className={styles.stage}
+        >
+          <Panel title="Video" className={styles.settings}>
+            <FormatPicker
+              format={settings.format}
+              quality={settings.quality}
+              can4k={can4k}
+              disabled={exporting}
+              onFormat={(format) => dispatch({ type: 'setSettings', patch: { format } })}
+              onQuality={(quality) => dispatch({ type: 'setSettings', patch: { quality } })}
+            />
+            <TextInputs
+              left={settings.textLeft}
+              right={settings.textRight}
+              disabled={exporting}
+              onChange={(patch) => dispatch({ type: 'setSettings', patch })}
+            />
+          </Panel>
+        </Stage>
+        <Sidebar className={styles.panels}>
           <PhotosPanel
             photos={photos}
             selectedId={selectedId}
@@ -379,35 +411,6 @@ export default function App() {
             />
           </Panel>
         </Sidebar>
-        <Stage
-          ready={samples !== null || n > 0}
-          photos={photos}
-          settings={settings}
-          timeMs={playback.timeMs}
-          totalMs={totalMs}
-          clock={playback.clock}
-          highlightIndex={highlightIndex}
-          hint={hint}
-          onLandingDrag={exporting ? undefined : dragLanding}
-        >
-          {!phone && <m.div variants={revealItem}>{playbackBar}</m.div>}
-          <Panel title="Video" className={styles.settings}>
-            <FormatPicker
-              format={settings.format}
-              quality={settings.quality}
-              can4k={can4k}
-              disabled={exporting}
-              onFormat={(format) => dispatch({ type: 'setSettings', patch: { format } })}
-              onQuality={(quality) => dispatch({ type: 'setSettings', patch: { quality } })}
-            />
-            <TextInputs
-              left={settings.textLeft}
-              right={settings.textRight}
-              disabled={exporting}
-              onChange={(patch) => dispatch({ type: 'setSettings', patch })}
-            />
-          </Panel>
-        </Stage>
       </m.div>
       {/* Fixed overlays render at the end of <body>: inside #root (an isolated stacking context) the page
           content after it would paint over them once the page is scrolled. */}

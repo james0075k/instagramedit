@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: center;
   min-width: 64px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: var(--r-pill);
   color: var(--muted);

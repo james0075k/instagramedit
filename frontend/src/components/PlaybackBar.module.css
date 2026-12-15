@@ -40,6 +40,19 @@
 /* Phones: the bar is a solid-ish glass sheet; App docks its wrapper to the bottom of the screen. */
 @media (max-width: 640px) {
   .bar {
+    gap: 10px;
     background: var(--surface-strong);
+  }
+
+  .time {
+    min-width: 0;
+    font-size: 12px;
+  }
+}
+
+/* Narrow phones: the scrubber needs the room more than the readout (the slider still announces the time). */
+@media (max-width: 430px) {
+  .time {
+    display: none;
   }
 }

@@ -16,8 +16,8 @@ export default defineConfig({
     acceptDownloads: true,
   },
   projects: [
-    { name: 'chromium', testMatch: 'editor.spec.ts', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit', testMatch: 'editor.spec.ts', use: { ...devices['Desktop Safari'] } },
+    { name: 'chromium', testMatch: /(editor|responsive)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', testMatch: /(editor|responsive)\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
     { name: 'chrome', testMatch: 'export.spec.ts', timeout: 180_000, use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
   ],
   webServer: {
