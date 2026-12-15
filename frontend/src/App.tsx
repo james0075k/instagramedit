@@ -1,5 +1,6 @@
 import { AnimatePresence, LazyMotion, MotionConfig, m, type FeatureBundle } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { trackEvent } from './api/client'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DropOverlay } from './components/DropOverlay'
@@ -29,6 +30,7 @@ import { useMediaQuery } from './hooks/useMediaQuery'
 import { loadPhotos } from './photos/load'
 import { useSamples } from './photos/useSamples'
 import { rejectionMessage, validateFiles } from './photos/validate'
+import { loadSession } from './session/sessionStore'
 import { useSavedSession } from './session/useSavedSession'
 import { usePlayback } from './playback/usePlayback'
 import { photoSettledAtMs, totalDurationMs } from './render/timeline'
@@ -101,6 +103,7 @@ export default function App() {
   const session = useSavedSession(photos, settings)
   const topDownloadRef = useRef<HTMLButtonElement>(null)
   const dockDownloadRef = useRef<HTMLButtonElement>(null)
+  const sharing = useRef(false)
 
   // Nothing plays while a video is being made.
   useEffect(() => {
@@ -171,22 +174,26 @@ export default function App() {
   }
 
   async function restoreSession() {
-    const s = session.saved
-    if (!s || exporting || importing) return
-    const files = s.entries.map((e) => e.file)
+    const info = session.saved
+    if (!info || exporting || importing) return
     setImporting(true)
-    setImportProgress({ done: 0, total: files.length })
-    announce(`Restoring ${files.length} ${files.length === 1 ? 'photo' : 'photos'}...`)
+    setImportProgress({ done: 0, total: info.count })
+    announce(`Restoring ${info.count} ${info.count === 1 ? 'photo' : 'photos'}...`)
     try {
-      const loaded = await loadPhotos(files, 0, onImportProgress)
+      // The photo blobs are read only now, when the user asks for them.
+      const s = await loadSession()
+      const files = s ? s.entries.map((e) => e.file) : []
+      const loaded = s ? await loadPhotos(files, 0, onImportProgress) : { photos: [], rejected: [] }
+      // Each photo keeps its stored id, so the next save does not write it again.
       const restored = loaded.photos.map((p) => {
-        const entry = s.entries.find((e) => e.file === p.file)
-        return entry ? { ...p, landing: entry.landing } : p
+        const entry = s?.entries.find((e) => e.file === p.file)
+        return entry ? { ...p, id: entry.key, landing: entry.landing } : p
       })
-      if (restored.length > 0) {
+      if (s && restored.length > 0) {
         dispatch({ type: 'add', photos: restored })
         dispatch({ type: 'select', id: null })
-        const quality = s.settings.quality === '4k' && can4k !== true ? 'hd' : s.settings.quality
+        // While the 4K check is still running, 4K stays selected; the check drops it to HD if needed.
+        const quality = s.settings.quality === '4k' && can4k === false ? 'hd' : s.settings.quality
         dispatch({ type: 'setSettings', patch: { ...s.settings, quality } })
         seek(0)
         if (!reducedMotion()) play()
@@ -280,10 +287,16 @@ export default function App() {
   // Phones: the finished video can go to the share sheet (iOS offers Save Video there).
   const shareFile = phone && !exporting ? exp.shareableFile() : null
   async function share(file: File) {
+    // A second tap while the share sheet is opening is ignored.
+    if (sharing.current) return
+    sharing.current = true
     try {
       await navigator.share({ files: [file] })
     } catch (err) {
+      // AbortError: the user closed the share sheet.
       if ((err as { name?: string })?.name !== 'AbortError') announce('Sharing is not available. Use Download instead.')
+    } finally {
+      sharing.current = false
     }
   }
   const downloadDisabled = n < MIN_PHOTOS || locked
@@ -320,7 +333,7 @@ export default function App() {
       />
       {session.saved && (
         <RestoreBanner
-          count={Math.min(session.saved.entries.length, MAX_PHOTOS)}
+          count={Math.min(session.saved.count, MAX_PHOTOS)}
           disabled={locked}
           onRestore={() => void restoreSession()}
           onDismiss={session.forget}
@@ -396,6 +409,10 @@ export default function App() {
           </Panel>
         </Stage>
       </m.div>
+      {/* Fixed overlays render at the end of <body>: inside #root (an isolated stacking context) the page
+          content after it would paint over them once the page is scrolled. */}
+      {createPortal(
+        <>
       {phone && (
         <PhoneDock
           downloadDisabled={downloadDisabled}
@@ -412,6 +429,9 @@ export default function App() {
       <AnimatePresence>
         {exp.progress !== null && <ExportProgress key="export" progress={exp.progress} onCancel={exp.cancel} />}
       </AnimatePresence>
+        </>,
+        document.body,
+      )}
       {gateSeen && (
       <GateBoundary onError={() => { setGateOpen(false); setGateSeen(false); announce(GATE_ERROR) }}>
       <Suspense fallback={null}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Photo, Settings } from '../types'
-import { clearSession, loadSession, saveSession, type SavedSession } from './sessionStore'
+import { clearSession, peekSession, saveSession, type SessionInfo } from './sessionStore'
 
 const SAVE_DELAY_MS = 600
 
@@ -10,12 +10,12 @@ const SAVE_DELAY_MS = 600
  * user is on Instagram). Sample photos are never saved.
  */
 export function useSavedSession(photos: Photo[], settings: Settings): {
-  /** A session from an earlier visit that can be restored, or null. */
-  saved: SavedSession | null
+  /** A session from an earlier visit that can be restored (count and settings only), or null. */
+  saved: SessionInfo | null
   /** Hides the offer and deletes the saved copy. */
   forget(): void
 } {
-  const [saved, setSaved] = useState<SavedSession | null>(null)
+  const [saved, setSaved] = useState<SessionInfo | null>(null)
   const userPhotos = photos.filter((p): p is Photo & { file: File } => !p.sample && p.file !== null)
   const hasUserPhotos = userPhotos.length > 0
   const hasUserPhotosRef = useRef(hasUserPhotos)
@@ -26,7 +26,7 @@ export function useSavedSession(photos: Photo[], settings: Settings): {
 
   useEffect(() => {
     let active = true
-    void loadSession().then((s) => {
+    void peekSession().then((s) => {
       // Photos the user added in the meantime win over the old session.
       if (active && s && !hasUserPhotosRef.current) setSaved(s)
     })

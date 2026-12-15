@@ -6,7 +6,8 @@ import { createSamplePhotos } from '../../src/photos/samples'
 import { loadPhotos } from '../../src/photos/load'
 import { canExportQuality, exportVideo, type ExportOptions } from '../../src/export/exportVideo'
 import { triggerDownload } from '../../src/export/download'
-import { clearSession, loadSession, saveSession } from '../../src/session/sessionStore'
+import { clearSession, loadSession, peekSession, saveSession } from '../../src/session/sessionStore'
+import type { SavedSession } from '../../src/session/sessionStore'
 import type { Photo } from '../../src/types'
 import { mockMatchMedia, type MockMediaQuery } from '../helpers/matchMedia'
 
@@ -16,6 +17,7 @@ vi.mock('../../src/photos/load', async (importOriginal) => ({
   loadPhotos: vi.fn(),
 }))
 vi.mock('../../src/session/sessionStore', () => ({
+  peekSession: vi.fn(async () => null),
   loadSession: vi.fn(async () => null),
   saveSession: vi.fn(async () => undefined),
   clearSession: vi.fn(async () => undefined),
@@ -70,6 +72,7 @@ beforeEach(() => {
     rejected: [],
   }))
   vi.mocked(canExportQuality).mockResolvedValue(true)
+  vi.mocked(peekSession).mockReset().mockResolvedValue(null)
   vi.mocked(loadSession).mockReset().mockResolvedValue(null)
   vi.mocked(saveSession).mockReset().mockResolvedValue(undefined)
   vi.mocked(clearSession).mockReset().mockResolvedValue(undefined)
@@ -397,6 +400,31 @@ const mp4 = (quality: 'hd' | '4k' = 'hd') => ({
   quality,
 })
 
+function useSaved(s: SavedSession) {
+  vi.mocked(peekSession).mockResolvedValue({ count: s.entries.length, savedAt: Date.now(), settings: s.settings })
+  vi.mocked(loadSession).mockResolvedValue(s)
+}
+
+async function exportOnPhone(share: (data: ShareData) => Promise<void>) {
+  localStorage.setItem('ppu:followed', '1')
+  vi.mocked(exportVideo).mockResolvedValue(mp4())
+  Object.defineProperty(navigator, 'canShare', { configurable: true, value: vi.fn(() => true) })
+  Object.defineProperty(navigator, 'share', { configurable: true, value: share })
+  const user = userEvent.setup()
+  render(<App />)
+  const dock = screen.getByRole('region', { name: 'Playback and download' })
+  const dl = within(dock).getByRole('button', { name: 'Download' })
+  await waitFor(() => expect(dl).toBeEnabled())
+  await user.click(dl)
+  await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1))
+  return { user, shareButton: await screen.findByRole('button', { name: 'Save or share' }) }
+}
+
+function forgetShare() {
+  delete (navigator as { canShare?: unknown }).canShare
+  delete (navigator as { share?: unknown }).share
+}
+
 describe('App final review fixes', () => {
   it('shows import progress on the upload button and announces the start', async () => {
     let step!: (done: number) => void
@@ -510,15 +538,17 @@ describe('App final review fixes', () => {
 
   it('offers to restore a saved session, and restoring applies photos, landings and settings', async () => {
     const files = [jpeg('r1.jpg'), jpeg('r2.jpg')]
-    vi.mocked(loadSession).mockResolvedValue({
+    useSaved({
       entries: [
-        { file: files[0], landing: { x: 12, y: 34 } },
-        { file: files[1], landing: { x: 56, y: 78 } },
+        { key: 'k1', file: files[0], landing: { x: 12, y: 34 } },
+        { key: 'k2', file: files[1], landing: { x: 56, y: 78 } },
       ],
       settings: { format: 'vertical', quality: 'hd', durationScale: 1.5, textLeft: 'Back', textRight: '' },
     })
     const { user } = await renderReady()
     const restoreBtn = await screen.findByRole('button', { name: 'Restore your last 2 photos' })
+    // Only the metadata is read to offer the restore; the photos wait for the tap.
+    expect(loadSession).not.toHaveBeenCalled()
     await user.click(restoreBtn)
     await waitFor(() => expect(thumbs()[0]).toHaveAccessibleName(/r1\.jpg/))
     expect(vi.mocked(loadPhotos).mock.calls[0][0]).toEqual(files)
@@ -533,11 +563,33 @@ describe('App final review fixes', () => {
       { x: 12, y: 34 },
       { x: 56, y: 78 },
     ])
+    // Restored photos keep their stored keys, so nothing is written again.
+    expect(saved.map((p) => p.id)).toEqual(['k1', 'k2'])
+  })
+
+  it('restoring 4K before the device check answers keeps 4K pending', async () => {
+    let resolveProbe!: (ok: boolean) => void
+    vi.mocked(canExportQuality).mockImplementation(() => new Promise((r) => (resolveProbe = r)))
+    useSaved({
+      entries: [
+        { key: 'k1', file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } },
+        { key: 'k2', file: jpeg('r2.jpg'), landing: { x: 3, y: 4 } },
+      ],
+      settings: { format: 'horizontal', quality: '4k', durationScale: 1, textLeft: '', textRight: '' },
+    })
+    const { user } = await renderReady()
+    await user.click(await screen.findByRole('button', { name: 'Restore your last 2 photos' }))
+    await waitFor(() => expect(thumbs()).toHaveLength(2))
+    expect(screen.getByRole('radio', { name: '4K' })).toBeChecked()
+    await waitFor(() => expect(canExportQuality).toHaveBeenCalled(), { timeout: 4000 })
+    await act(async () => resolveProbe(true))
+    expect(screen.getByRole('radio', { name: '4K' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled()
   })
 
   it('Dismiss forgets the saved session', async () => {
-    vi.mocked(loadSession).mockResolvedValue({
-      entries: [{ file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } }],
+    useSaved({
+      entries: [{ key: 'k1', file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } }],
       settings: { format: 'horizontal', quality: 'hd', durationScale: 1, textLeft: '', textRight: '' },
     })
     const { user } = await renderReady()
@@ -565,5 +617,46 @@ describe('App final review fixes', () => {
     await new Promise((r) => setTimeout(r, 1200))
     expect(saveSession).not.toHaveBeenCalled()
     expect(clearSession).not.toHaveBeenCalled()
+  })
+
+  it('closing the share sheet (AbortError) shows no error', async () => {
+    const share = vi.fn(async () => {
+      throw new DOMException('Share canceled', 'AbortError')
+    })
+    const restore = onPhone()
+    try {
+      const { user, shareButton } = await exportOnPhone(share)
+      await user.click(shareButton)
+      expect(share).toHaveBeenCalledTimes(1)
+      await act(async () => {})
+      expect(screen.getByRole('status')).not.toHaveTextContent('Sharing is not available')
+      // A real failure does say so.
+      share.mockImplementationOnce(async () => {
+        throw new Error('NotAllowedError')
+      })
+      await user.click(shareButton)
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sharing is not available. Use Download instead.'))
+    } finally {
+      restore()
+      forgetShare()
+    }
+  })
+
+  it('a second Save or share tap while sharing is ignored', async () => {
+    let finish!: () => void
+    const share = vi.fn(() => new Promise<void>((r) => (finish = r)))
+    const restore = onPhone()
+    try {
+      const { user, shareButton } = await exportOnPhone(share)
+      await user.click(shareButton)
+      await user.click(shareButton)
+      expect(share).toHaveBeenCalledTimes(1)
+      await act(async () => finish())
+      await user.click(shareButton)
+      expect(share).toHaveBeenCalledTimes(2)
+    } finally {
+      restore()
+      forgetShare()
+    }
   })
 })

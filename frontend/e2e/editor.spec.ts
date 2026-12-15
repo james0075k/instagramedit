@@ -92,6 +92,23 @@ test('an EXIF-rotated photo is shown upright (portrait, red corner top-right)', 
   for (const px of [tl, bl, br]) expect(isGreen(px)).toBe(true)
 })
 
+test('photos survive a reload and come back with Restore', async ({ page }) => {
+  await upload(page, pngFiles(2))
+  await expect(page.getByText('2 / 50', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Photo 1 of 2: / }).click()
+  await page.getByRole('button', { name: 'Move later' }).click()
+  // Saved on-device after a short pause; a hidden tab saves at once.
+  await page.waitForTimeout(1500)
+  await page.reload()
+  const restore = page.getByRole('button', { name: 'Restore your last 2 photos' })
+  await expect(restore).toBeVisible()
+  await restore.click()
+  await expect(page.getByText('2 / 50', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Photo 1 of 2: / })).toHaveAttribute('aria-label', /photo-2\.png/)
+  await expect(page.getByRole('button', { name: /^Photo 2 of 2: / })).toHaveAttribute('aria-label', /photo-1\.png/)
+  await expect(restore).toHaveCount(0)
+})
+
 test('the theme choice persists across reloads with no flash', async ({ page }) => {
   const toggle = page.getByRole('button', { name: /^Theme: / })
   await toggle.click() // system -> light
