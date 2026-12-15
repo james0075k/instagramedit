@@ -96,7 +96,7 @@ export function FollowGateModal({ open, onClose, onDownload }: FollowGateModalPr
         </h2>
         <p className={styles.text}>
           Follow @{INSTAGRAM_HANDLE} on Instagram to unlock your download. It takes a second and supports the person
-          who built this tool.
+          who built this tool. Then come back to this tab to download.
         </p>
         <div className={styles.actions}>
           <a

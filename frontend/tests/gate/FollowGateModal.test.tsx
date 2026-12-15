@@ -25,6 +25,7 @@ describe('FollowGateModal', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(screen.getByRole('button', { name: 'Download video' })).toBeDisabled()
     expect(screen.getByText('Tap follow to unlock your download.')).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Then come back to this tab to download.')
     await waitFor(() => expect(screen.getByRole('link', { name: LINK })).toHaveFocus())
   })
 
