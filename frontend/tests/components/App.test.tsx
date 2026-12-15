@@ -96,7 +96,7 @@ describe('App', () => {
       'https://www.instagram.com/james.oo.7/',
     )
     expect(screen.getByText('Add 2 to 50 photos')).toBeInTheDocument()
-    expect(thumbs()).toHaveLength(3)
+    await waitFor(() => expect(thumbs()).toHaveLength(3))
     expect(document.body.textContent ?? '').not.toMatch(/\p{Extended_Pictographic}/u)
   })
 
@@ -126,7 +126,7 @@ describe('App', () => {
   it('Download without the follow flag opens the modal', async () => {
     const { user, download } = await renderReady()
     await user.click(download)
-    expect(screen.getByRole('dialog', { name: 'One last step' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'One last step' })).toBeInTheDocument()
     expect(exportVideo).not.toHaveBeenCalled()
   })
 

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import styles from './Button.module.css'
 
@@ -30,7 +30,7 @@ export function Button({ variant, size = 'md', className, type = 'button', disab
   const classes = [styles.button, styles[variant], styles[size], className].filter(Boolean).join(' ')
 
   return (
-    <motion.button
+    <m.button
       {...rest}
       type={type}
       disabled={disabled}

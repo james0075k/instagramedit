@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Download, Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme, type ThemeChoice } from '../theme/useTheme'
 import { Button } from './Button'
@@ -37,7 +37,7 @@ export function TopBar({ onDownload, downloadDisabled, downloadLabel }: TopBarPr
           onClick={() => setChoice(next)}
         >
           <AnimatePresence mode="wait" initial={false}>
-            <motion.span
+            <m.span
               key={choice}
               className={styles.themeIcon}
               initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.7 }}
@@ -46,7 +46,7 @@ export function TopBar({ onDownload, downloadDisabled, downloadLabel }: TopBarPr
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <Icon aria-hidden="true" />
-            </motion.span>
+            </m.span>
           </AnimatePresence>
         </Button>
         <Button variant="primary" onClick={onDownload} disabled={downloadDisabled}>

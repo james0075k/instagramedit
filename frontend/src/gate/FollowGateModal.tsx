@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { trackEvent } from '../api/client'
 import { Button } from '../components/Button'
 import { InstagramIcon } from '../components/InstagramIcon'
@@ -79,7 +79,7 @@ export function FollowGateModal({ open, onClose, onDownload }: FollowGateModalPr
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <motion.div
+      <m.div
         ref={cardRef}
         role="dialog"
         aria-modal="true"
@@ -113,7 +113,7 @@ export function FollowGateModal({ open, onClose, onDownload }: FollowGateModalPr
           </Button>
           {!unlocked && <p className={styles.hint}>Tap follow to unlock your download.</p>}
         </div>
-      </motion.div>
+      </m.div>
     </div>,
     document.body,
   )

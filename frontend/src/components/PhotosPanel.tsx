@@ -1,12 +1,14 @@
 import { ImagePlus, Undo2 } from 'lucide-react'
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { MAX_PHOTOS } from '../config/site'
 import type { Photo } from '../types'
 import { Button } from './Button'
 import { Panel } from './Panel'
 import { PhotoControls } from './PhotoControls'
-import { ThumbStrip } from './ThumbStrip'
 import styles from './PhotosPanel.module.css'
+
+// Reorder drags need the full animation engine, so the strip loads as its own chunk after first paint.
+const ThumbStrip = lazy(() => import('./ThumbStrip').then((m) => ({ default: m.ThumbStrip })))
 
 export interface PhotosPanelProps {
   photos: Photo[]
@@ -85,6 +87,7 @@ export function PhotosPanel(p: PhotosPanelProps) {
         />
       </div>
 
+      <Suspense fallback={<div style={{ minHeight: 86 }} aria-hidden="true" />}>
       <ThumbStrip
         photos={p.photos}
         selectedId={p.selectedId}
@@ -92,6 +95,7 @@ export function PhotosPanel(p: PhotosPanelProps) {
         onSelect={p.onSelect}
         onReorder={p.onReorder}
       />
+      </Suspense>
 
       <PhotoControls
         hasSelection={index >= 0}

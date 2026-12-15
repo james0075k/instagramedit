@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { ImagePlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import styles from './DropOverlay.module.css'
@@ -59,7 +59,7 @@ export function DropOverlay({ disabled, onFiles }: DropOverlayProps) {
   return (
     <AnimatePresence>
       {active && (
-        <motion.div
+        <m.div
           className={styles.overlay}
           aria-hidden="true"
           initial={{ opacity: 0 }}
@@ -67,7 +67,7 @@ export function DropOverlay({ disabled, onFiles }: DropOverlayProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
         >
-          <motion.div
+          <m.div
             className={`${styles.card} glass-strong`}
             initial={{ scale: 0.94 }}
             animate={{ scale: 1 }}
@@ -75,8 +75,8 @@ export function DropOverlay({ disabled, onFiles }: DropOverlayProps) {
           >
             <ImagePlus />
             <p>Drop photos to add them</p>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   )

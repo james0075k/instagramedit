@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { ImagePlus } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { EXPORT_PRESETS } from '../render/geometry'
@@ -42,7 +42,7 @@ export function Stage({
 
   return (
     <section className={styles.stage} aria-label="Preview">
-      <motion.div variants={revealItem} className={`${styles.frameWrap} glass`}>
+      <m.div variants={revealItem} className={`${styles.frameWrap} glass`}>
         <p className={styles.meta}>
           <span>{ratio}</span>
           <span aria-hidden="true">·</span>
@@ -74,7 +74,7 @@ export function Stage({
           </div>
         </div>
         <p className={styles.hint}>{hint}</p>
-      </motion.div>
+      </m.div>
       {children}
     </section>
   )

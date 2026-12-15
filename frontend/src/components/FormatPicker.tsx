@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { useId } from 'react'
 import type { Format, Quality } from '../types'
 import styles from './FormatPicker.module.css'
@@ -57,7 +57,7 @@ function Segmented<T extends string>({ legend, name, value, options, onChange }:
                 onChange={() => onChange(o.value)}
               />
               {checked && (
-                <motion.span
+                <m.span
                   layoutId={`${uid}-thumb`}
                   className={styles.thumb}
                   transition={{ type: 'spring', stiffness: 520, damping: 38 }}

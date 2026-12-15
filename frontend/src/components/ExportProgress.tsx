@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { X } from 'lucide-react'
 import { Button } from './Button'
 import styles from './ExportProgress.module.css'
@@ -16,7 +16,7 @@ const CIRC = 2 * Math.PI * R
 export function ExportProgress({ progress, onCancel }: ExportProgressProps) {
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
   return (
-    <motion.div
+    <m.div
       role="group"
       aria-label="Making your video"
       className={`${styles.card} glass-strong`}
@@ -61,6 +61,6 @@ export function ExportProgress({ progress, onCancel }: ExportProgressProps) {
         <X aria-hidden="true" />
         Cancel
       </Button>
-    </motion.div>
+    </m.div>
   )
 }

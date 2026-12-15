@@ -1,5 +1,5 @@
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, LazyMotion, MotionConfig, m } from 'motion/react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { trackEvent } from './api/client'
 import { AmbientBackground } from './components/AmbientBackground'
 import { DropOverlay } from './components/DropOverlay'
@@ -20,7 +20,7 @@ import { MIN_PHOTOS } from './config/site'
 import { useEditor } from './editor/useEditor'
 import { useCan4k } from './export/useCan4k'
 import { useExport } from './export/useExport'
-import { FollowGateModal } from './gate/FollowGateModal'
+import { whenIdle } from './photos/idle'
 import { useFollowGate } from './gate/useFollowGate'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { loadPhotos } from './photos/load'
@@ -35,6 +35,9 @@ const NO_PHOTOS: Photo[] = []
 
 const reducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const FollowGateModal = lazy(() => import('./gate/FollowGateModal').then((mod) => ({ default: mod.FollowGateModal })))
+const loadMotionFeatures = () => whenIdle(1000).then(() => import('./motionFeatures').then((mod) => mod.default))
 
 export default function App() {
   const samples = useSamples()
@@ -56,6 +59,8 @@ export default function App() {
   const announce = useCallback((text: string) => setStatus((s) => ({ id: (s?.id ?? 0) + 1, text })), [])
   const [importing, setImporting] = useState(false)
   const [gateOpen, setGateOpen] = useState(false)
+  const [gateSeen, setGateSeen] = useState(false)
+  if (gateOpen && !gateSeen) setGateSeen(true)
   const { unlocked } = useFollowGate()
   const exp = useExport({ photos, settings, dispatch, announce })
 
@@ -187,10 +192,11 @@ export default function App() {
   )
 
   return (
+    <LazyMotion features={loadMotionFeatures}>
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
       <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadLabel="Download video" />
-      <motion.div className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
+      <m.div className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
         <Sidebar>
           <PhotosPanel
             photos={photos}
@@ -233,7 +239,7 @@ export default function App() {
           hint={hint}
           onLandingDrag={exporting ? undefined : dragLanding}
         >
-          {!phone && <motion.div variants={revealItem}>{playbackBar}</motion.div>}
+          {!phone && <m.div variants={revealItem}>{playbackBar}</m.div>}
           <Panel title="Video" className={styles.settings}>
             <FormatPicker
               format={settings.format}
@@ -251,7 +257,7 @@ export default function App() {
             />
           </Panel>
         </Stage>
-      </motion.div>
+      </m.div>
       {phone && (
         <PhoneDock downloadDisabled={downloadDisabled} onDownload={download}>
           {playbackBar}
@@ -262,6 +268,8 @@ export default function App() {
       <AnimatePresence>
         {exp.progress !== null && <ExportProgress key="export" progress={exp.progress} onCancel={exp.cancel} />}
       </AnimatePresence>
+      {gateSeen && (
+      <Suspense fallback={null}>
       <FollowGateModal
         open={gateOpen}
         onClose={() => setGateOpen(false)}
@@ -272,6 +280,9 @@ export default function App() {
           void exp.start()
         }}
       />
+      </Suspense>
+      )}
     </MotionConfig>
+    </LazyMotion>
   )
 }

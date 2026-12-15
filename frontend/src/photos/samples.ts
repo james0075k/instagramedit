@@ -1,4 +1,5 @@
 import type { Photo } from '../types'
+import { whenIdle } from './idle'
 import { defaultLanding } from '../render/geometry'
 
 const W = 1600
@@ -32,30 +33,40 @@ function paint(ctx: OffscreenCanvasRenderingContext2D, index: number): void {
   ctx.fillStyle = base
   ctx.fillRect(0, 0, W, H)
 
-  ctx.filter = 'blur(60px)'
+  // Pre-softened radial gradients (no ctx.filter, which Safari ignores and which is slow).
   for (let i = 0; i < 9; i++) {
     const x = rand() * W
     const y = rand() * H
-    const r = 120 + rand() * 330
+    const r = 160 + rand() * 360
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
     const c = p.shapes[i % 3]
     g.addColorStop(0, c)
+    g.addColorStop(0.45, `${c}80`)
     g.addColorStop(1, `${c}00`)
     ctx.globalAlpha = 0.45 + rand() * 0.4
     ctx.fillStyle = g
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
-  ctx.filter = 'blur(24px)'
   for (let i = 0; i < 4; i++) {
+    const x = rand() * W
+    const y = rand() * H
+    const rx = 180 + rand() * 280
+    const ry = 80 + rand() * 160
+    const angle = rand() * Math.PI
+    const c = p.shapes[(i + 1) % 3]
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx)
+    g.addColorStop(0, c)
+    g.addColorStop(0.5, `${c}60`)
+    g.addColorStop(1, `${c}00`)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    ctx.scale(1, ry / rx)
     ctx.globalAlpha = 0.3 + rand() * 0.25
-    ctx.fillStyle = p.shapes[(i + 1) % 3]
-    ctx.beginPath()
-    ctx.ellipse(rand() * W, rand() * H, 150 + rand() * 250, 60 + rand() * 140, rand() * Math.PI, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.fillStyle = g
+    ctx.fillRect(-rx, -rx, rx * 2, rx * 2)
+    ctx.restore()
   }
-  ctx.filter = 'none'
   ctx.globalAlpha = 1
 
   // Soft vignette for a film look.
@@ -66,10 +77,10 @@ function paint(ctx: OffscreenCanvasRenderingContext2D, index: number): void {
   ctx.fillRect(0, 0, W, H)
 
   // Light grain.
-  for (let i = 0; i < 6000; i++) {
-    ctx.globalAlpha = rand() * 0.08
+  for (let i = 0; i < 1500; i++) {
+    ctx.globalAlpha = rand() * 0.1
     ctx.fillStyle = rand() > 0.5 ? '#ffffff' : '#000000'
-    ctx.fillRect(rand() * W, rand() * H, 2, 2)
+    ctx.fillRect(rand() * W, rand() * H, 3, 3)
   }
   ctx.globalAlpha = 1
 }
@@ -77,6 +88,7 @@ function paint(ctx: OffscreenCanvasRenderingContext2D, index: number): void {
 export async function createSamplePhotos(): Promise<Photo[]> {
   const photos: Photo[] = []
   for (let i = 0; i < PALETTES.length; i++) {
+    await whenIdle() // one sample per idle slice
     const canvas = new OffscreenCanvas(W, H)
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas is not available in this browser')

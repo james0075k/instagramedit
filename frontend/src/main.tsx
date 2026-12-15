@@ -1,15 +1,13 @@
 import '@fontsource/instrument-serif/400.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource-variable/geist'
-import '@fontsource-variable/geist-mono'
 import './styles/global.css'
 import './styles/content.css'
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// The static hero in index.html is the first and largest paint. The React app (a separate chunk) is
+// fetched and mounted only after that paint, so it never delays first contentful paint.
+requestAnimationFrame(() => {
+  setTimeout(() => {
+    void import('./bootstrap')
+  }, 0)
+})

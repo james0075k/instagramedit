@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { revealItem } from './reveal'
 import styles from './Panel.module.css'
@@ -13,7 +13,7 @@ export interface PanelProps {
 /** A glass card that takes part in the load-in stagger. */
 export function Panel({ title, aside, className, children }: PanelProps) {
   return (
-    <motion.section variants={revealItem} className={[styles.panel, 'glass', className].filter(Boolean).join(' ')}>
+    <m.section variants={revealItem} className={[styles.panel, 'glass', className].filter(Boolean).join(' ')}>
       {(title || aside) && (
         <div className={styles.head}>
           {title && <h2 className={styles.title}>{title}</h2>}
@@ -21,6 +21,6 @@ export function Panel({ title, aside, className, children }: PanelProps) {
         </div>
       )}
       {children}
-    </motion.section>
+    </m.section>
   )
 }

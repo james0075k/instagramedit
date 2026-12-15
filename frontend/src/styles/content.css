@@ -1,14 +1,22 @@
 /* Static, crawlable content that sits below the app (see index.html). Uses the shared tokens and .glass utility. */
 
+/* Static hero from index.html. Mirrors Sidebar's hero metrics so the swap to the React app does not shift layout. */
 .hero-placeholder {
   width: min(1200px, calc(100% - 24px));
-  margin: 20px auto;
-  padding: 8px 4px;
+  margin: 88px auto 0; /* clears the app's top bar, which mounts later */
+  padding: 8px 4px 6px;
+}
+
+.hero-placeholder > * {
+  max-width: 380px;
 }
 
 .hero-placeholder h1 {
   margin: 0 0 12px;
-  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-size: clamp(40px, 5.4vw, 54px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .hero-placeholder em {
@@ -17,24 +25,43 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  padding-right: 0.06em;
 }
 
 .hero-placeholder p {
-  max-width: 52ch;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Same height as the real byline row. */
+.hero-placeholder p:last-child {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .hero-placeholder > * {
+    max-width: none;
+  }
 }
 
 .content {
   position: relative;
   width: min(820px, calc(100% - 24px));
   margin: 0 auto;
-  padding: 24px 0 8px;
+  padding: 64px 0 8px; /* clears the viewport edge while the app mounts, avoiding a layout shift */
   display: grid;
   gap: 16px;
 }
 
 .content__section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
   border-radius: var(--r-lg);
   padding: clamp(20px, 4vw, 32px);
 }

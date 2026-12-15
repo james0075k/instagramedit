@@ -137,6 +137,15 @@ a {
   }
 }
 
+@media (max-width: 640px) {
+  /* Lighter ambient background on phones: smaller blur radius, no drift. */
+  .ambient__blob {
+    --blob-blur: 50px;
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

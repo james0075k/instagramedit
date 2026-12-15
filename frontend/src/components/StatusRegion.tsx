@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useState } from 'react'
 import styles from './StatusRegion.module.css'
 
@@ -30,7 +30,7 @@ export function StatusRegion({ message }: StatusRegionProps) {
     <div role="status" aria-live="polite" className={styles.region}>
       <AnimatePresence>
         {visible && message && (
-          <motion.p
+          <m.p
             key={message.id}
             className={`${styles.toast} glass-strong`}
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -39,7 +39,7 @@ export function StatusRegion({ message }: StatusRegionProps) {
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {message.text}
-          </motion.p>
+          </m.p>
         )}
       </AnimatePresence>
     </div>
