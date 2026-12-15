@@ -18,7 +18,7 @@
 - [x] 3. Backend functions
 - [x] 4. Timeline, easing and geometry
 - [x] 5. Frame renderer
-- [ ] 6. Photo import
+- [x] 6. Photo import
 - [ ] 7. Editor state
 - [ ] 8. Video export
 - [ ] 9. Design system, theme and app shell
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 6: Photo import
+Task 7: Editor state
 
 ## Decisions
 
