@@ -26,6 +26,7 @@
 - [x] 11. Editor UI
 - [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 91-93, gate is 95)
 - [x] 13. End-to-end tests
+- [x] Final review fixes (I-1..I-4, M-1, M-2, M-5..M-10, T11, T13)
 - [ ] 14. Deploy to Netlify and hand-off
 
 ## Next
