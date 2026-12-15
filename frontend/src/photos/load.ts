@@ -11,33 +11,45 @@ export class DecodeError extends Error {
   }
 }
 
+/**
+ * Decodes the file once, honouring EXIF orientation, then resizes from that
+ * decoded bitmap (no second decode of the file) when it is larger than the
+ * preview edge.
+ */
 export async function loadPreview(
   file: File,
 ): Promise<{ preview: ImageBitmap; width: number; height: number }> {
+  let full: ImageBitmap | undefined
   try {
-    const full = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    full = await createImageBitmap(file, { imageOrientation: 'from-image' })
     const { width, height } = full
-    full.close()
     const scale = Math.min(1, PREVIEW_MAX_EDGE / Math.max(width, height))
-    const preview = await createImageBitmap(file, {
-      imageOrientation: 'from-image',
+    if (scale === 1) return { preview: full, width, height }
+    const preview = await createImageBitmap(full, {
       resizeWidth: Math.max(1, Math.round(width * scale)),
       resizeHeight: Math.max(1, Math.round(height * scale)),
       resizeQuality: 'high',
     })
+    full.close()
     return { preview, width, height }
   } catch (err) {
+    full?.close()
     throw new DecodeError(err instanceof Error ? err.message : undefined)
   }
 }
 
+export type ImportProgress = (done: number, total: number) => void
+
 export async function loadPhotos(
   files: File[],
   startIndex: number,
+  onProgress?: ImportProgress,
 ): Promise<{ photos: Photo[]; rejected: Rejection[] }> {
   const photos: Photo[] = []
   const rejected: Rejection[] = []
-  for (const file of files) {
+  const total = files.length
+  onProgress?.(0, total)
+  for (const [i, file] of files.entries()) {
     try {
       const { preview, width, height } = await loadPreview(file)
       photos.push({
@@ -53,6 +65,7 @@ export async function loadPhotos(
     } catch {
       rejected.push({ name: file.name, reason: 'decode' })
     }
+    onProgress?.(i + 1, total)
   }
   return { photos, rejected }
 }

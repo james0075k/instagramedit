@@ -15,6 +15,8 @@ export interface PhotosPanelProps {
   selectedId: string | null
   disabled: boolean
   busy: boolean
+  /** Import progress while photos are being added. */
+  progress?: { done: number; total: number } | null
   canResetSamples: boolean
   onFiles(files: File[]): void
   onReplaceFile(file: File): void
@@ -53,7 +55,7 @@ export function PhotosPanel(p: PhotosPanelProps) {
           onClick={() => uploadRef.current?.click()}
         >
           <ImagePlus aria-hidden="true" />
-          Upload photos
+          {p.busy && p.progress ? `Adding ${Math.min(p.progress.done + 1, p.progress.total)} of ${p.progress.total}` : 'Upload photos'}
         </Button>
         <p className={styles.limits}>Add 2 to 50 photos</p>
         <input

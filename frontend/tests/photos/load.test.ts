@@ -9,29 +9,45 @@ const file = (name: string) => new File(['x'], name, { type: 'image/jpeg' })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('loadPreview', () => {
-  it('resizes an 8000x6000 image to 1280 longest edge and closes the full bitmap', async () => {
+  it('decodes the file once (with EXIF orientation) and resizes from that bitmap', async () => {
     const full = bmp(8000, 6000)
     const small = bmp(1280, 960)
     const cib = vi.fn().mockResolvedValueOnce(full).mockResolvedValueOnce(small)
     vi.stubGlobal('createImageBitmap', cib)
-    const r = await loadPreview(file('a.jpg'))
+    const f = file('a.jpg')
+    const r = await loadPreview(f)
+    expect(cib).toHaveBeenCalledTimes(2)
+    expect(cib.mock.calls[0][0]).toBe(f)
     expect(cib.mock.calls[0][1]).toEqual({ imageOrientation: 'from-image' })
-    expect(cib.mock.calls[1][1]).toMatchObject({
-      imageOrientation: 'from-image',
-      resizeWidth: 1280,
-      resizeHeight: 960,
-      resizeQuality: 'high',
-    })
+    // The second call resizes the already-decoded bitmap: no second decode of the file.
+    expect(cib.mock.calls[1][0]).toBe(full)
+    expect(cib.mock.calls[1][1]).toMatchObject({ resizeWidth: 1280, resizeHeight: 960, resizeQuality: 'high' })
     expect(full.close).toHaveBeenCalled()
+    expect(small.close).not.toHaveBeenCalled()
     expect(r.width).toBe(8000)
     expect(r.height).toBe(6000)
     expect(r.preview).toBe(small)
+  })
+  it('keeps the decoded bitmap when it is already small enough', async () => {
+    const full = bmp(1000, 800)
+    const cib = vi.fn().mockResolvedValueOnce(full)
+    vi.stubGlobal('createImageBitmap', cib)
+    const r = await loadPreview(file('a.jpg'))
+    expect(cib).toHaveBeenCalledTimes(1)
+    expect(r.preview).toBe(full)
+    expect(full.close).not.toHaveBeenCalled()
   })
   it('keeps panorama aspect', async () => {
     const cib = vi.fn().mockResolvedValueOnce(bmp(6000, 600)).mockResolvedValueOnce(bmp(1280, 128))
     vi.stubGlobal('createImageBitmap', cib)
     await loadPreview(file('p.jpg'))
     expect(cib.mock.calls[1][1]).toMatchObject({ resizeWidth: 1280, resizeHeight: 128 })
+  })
+  it('closes the decoded bitmap if the resize fails', async () => {
+    const full = bmp(8000, 6000)
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValueOnce(full).mockRejectedValueOnce(new Error('oom')))
+    await expect(loadPreview(file('a.jpg'))).rejects.toMatchObject({ name: 'DecodeError' })
+    expect(full.close).toHaveBeenCalled()
   })
   it('throws DecodeError on failure', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('bad')))
@@ -41,8 +57,8 @@ describe('loadPreview', () => {
 
 describe('loadPhotos', () => {
   it('turns decode failures into rejections and keeps order', async () => {
-    const cib = vi.fn(async (src: File, opts?: { resizeWidth?: number }) => {
-      if (src.name === 'bad.jpg') throw new Error('nope')
+    const cib = vi.fn(async (src: File | Bmp, opts?: { resizeWidth?: number }) => {
+      if (src instanceof File && src.name === 'bad.jpg') throw new Error('nope')
       return opts?.resizeWidth ? bmp(opts.resizeWidth, 100) : bmp(1000, 800)
     })
     vi.stubGlobal('createImageBitmap', cib)
@@ -52,6 +68,20 @@ describe('loadPhotos', () => {
     expect(r.photos[0].sample).toBe(false)
     expect(r.photos[0].id).not.toBe(r.photos[1].id)
     expect(r.photos[0].landing).toBeDefined()
+  })
+  it('reports progress after each file, including failures', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async (src: File) => {
+      if (src.name === 'bad.jpg') throw new Error('nope')
+      return bmp(100, 80)
+    }))
+    const onProgress = vi.fn()
+    await loadPhotos([file('a.jpg'), file('bad.jpg'), file('c.jpg')], 0, onProgress)
+    expect(onProgress.mock.calls).toEqual([
+      [0, 3],
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ])
   })
 })
 
