@@ -1,5 +1,21 @@
 /* Static, crawlable content that sits below the app (see index.html). Uses the shared tokens and .glass utility. */
 
+/*
+ * The static hero's subtitle is the page's largest text, so it is its largest contentful paint. It waits for
+ * the Geist file (the same file as the app's font, so one download) instead of painting first in a fallback
+ * font: a fallback-font paint is a little smaller, and the app's own subtitle would then count as a new,
+ * later largest paint. If the file is slow, the fallback shows after the usual short block period.
+ */
+@font-face {
+  font-family: 'Geist Hero';
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Static hero from index.html. Mirrors Sidebar's hero metrics so the swap to the React app does not shift layout. */
 .hero-placeholder {
   width: min(var(--content-max), calc(100% - 24px));
@@ -30,6 +46,7 @@
 
 .hero-placeholder p {
   margin: 0 0 14px;
+  font-family: 'Geist Hero', var(--font-ui);
   color: var(--muted);
   font-size: 15px;
   line-height: 1.55;
@@ -56,9 +73,25 @@
   min-height: 19px;
 }
 
+/*
+ * The placeholder box matches the app's layout box at every width. If the mounted hero text came out even a
+ * few pixels larger, the browser would count it as a new, later largest paint (LCP waits for the app).
+ */
 @media (max-width: 960px) {
+  .hero-placeholder {
+    max-width: 760px;
+    margin-top: 94px;
+  }
+
   .hero-placeholder > * {
     max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-placeholder {
+    width: calc(100% - 20px);
+    margin-top: 88px;
   }
 }
 
