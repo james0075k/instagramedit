@@ -4,6 +4,7 @@ import { BITRATE, EXPORT_PRESETS, INSET_SCALE } from '../render/geometry'
 import { renderFrame, type ImageSourceFn } from '../render/renderer'
 import { frameAt, totalDurationMs } from '../render/timeline'
 import type { Format, FrameState, Photo, Quality, Settings } from '../types'
+import { runWorker, type WorkerLike } from '../workers/runWorker'
 
 export type ExportResult = {
   blob: Blob
@@ -67,8 +68,25 @@ export function layersNeedingFullRes(state: FrameState, n: number): number[] {
   return out
 }
 
-export async function canExportQuality(q: Quality, f: Format): Promise<boolean> {
+const PROBE_WORKER_TIMEOUT_MS = 10_000
+
+function probeWorker(): WorkerLike | null {
+  if (typeof Worker === 'undefined') return null
+  return new Worker(new URL('./encodeProbe.worker.ts', import.meta.url), { type: 'module' })
+}
+
+/**
+ * Whether this device can encode quality `q` in format `f`. Asked in a worker first, because the
+ * browser's encoder check can block the page; checked here when no worker can answer.
+ */
+export async function canExportQuality(
+  q: Quality,
+  f: Format,
+  createWorker: () => WorkerLike | null = probeWorker,
+): Promise<boolean> {
   const { width, height } = EXPORT_PRESETS[q][f]
+  const answer = await runWorker<boolean>(createWorker, { width, height, bitrate: BITRATE[q] }, PROBE_WORKER_TIMEOUT_MS)
+  if (answer !== null) return answer
   try {
     return await canEncodeVideo('avc', { width, height, bitrate: BITRATE[q] })
   } catch {

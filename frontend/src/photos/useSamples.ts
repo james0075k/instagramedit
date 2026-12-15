@@ -15,7 +15,7 @@ export function useSamples(): Photo[] | null {
   useEffect(() => {
     let active = true
     mounts.current++
-    pending.current ??= whenIdle(3000).then(createSamplePhotos).catch(() => [])
+    pending.current ??= whenIdle(3000).then(() => createSamplePhotos()).catch(() => [])
     void pending.current.then((s) => {
       if (active) setSamples(s)
     })

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../src/editor/reducer'
-import { exportVideo, layersNeedingFullRes } from '../../src/export/exportVideo'
+import { canExportQuality, exportVideo, layersNeedingFullRes } from '../../src/export/exportVideo'
 import { FullResCache } from '../../src/photos/load'
-import { INSET_SCALE } from '../../src/render/geometry'
+import { BITRATE, EXPORT_PRESETS, INSET_SCALE } from '../../src/render/geometry'
 import type { Photo, Settings } from '../../src/types'
 import { RecordingContext } from '../helpers/recordingContext'
 
@@ -304,5 +304,37 @@ describe('exportVideo (MediaRecorder fallback)', () => {
     await expect(run([photo('a'), photo('b')], settings())).rejects.toThrow('Recording failed')
     // 2.6 s at 5 ms per frame would be 520 frames.
     expect(frames).toBeLessThan(20)
+  })
+})
+
+describe('canExportQuality', () => {
+  function worker(reply: unknown) {
+    const w = {
+      onmessage: null as ((e: MessageEvent) => void) | null,
+      onerror: null as ((e: ErrorEvent) => void) | null,
+      posted: [] as unknown[],
+      terminate: vi.fn(),
+      postMessage(msg: unknown) {
+        w.posted.push(msg)
+        queueMicrotask(() => w.onmessage?.({ data: reply } as MessageEvent))
+      },
+    }
+    return w
+  }
+
+  it('asks a worker, so the encoder check does not block the page', async () => {
+    mb.canEncode = () => true
+    const w = worker(false)
+    await expect(canExportQuality('4k', 'vertical', () => w)).resolves.toBe(false)
+    const { width, height } = EXPORT_PRESETS['4k'].vertical
+    expect(w.posted).toEqual([{ width, height, bitrate: BITRATE['4k'] }])
+    expect(mb.canEncodeCalls).toHaveLength(0)
+  })
+
+  it('checks on the page when no worker can answer', async () => {
+    mb.canEncode = (w) => w < 2000
+    await expect(canExportQuality('4k', 'horizontal', () => worker(null))).resolves.toBe(false)
+    await expect(canExportQuality('hd', 'horizontal', () => null)).resolves.toBe(true)
+    expect(mb.canEncodeCalls).toHaveLength(2)
   })
 })
