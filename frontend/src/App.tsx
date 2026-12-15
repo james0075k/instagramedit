@@ -190,7 +190,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
       <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadLabel="Download video" />
-      <motion.main className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
+      <motion.div className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
         <Sidebar>
           <PhotosPanel
             photos={photos}
@@ -251,7 +251,7 @@ export default function App() {
             />
           </Panel>
         </Stage>
-      </motion.main>
+      </motion.div>
       {phone && (
         <PhoneDock downloadDisabled={downloadDisabled} onDownload={download}>
           {playbackBar}

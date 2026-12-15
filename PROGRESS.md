@@ -24,16 +24,18 @@
 - [x] 9. Design system, theme and app shell
 - [x] 10. API client and follow gate
 - [x] 11. Editor UI
-- [ ] 12. SEO, GEO, content and headers
+- [x] 12. SEO, GEO, content and headers
 - [ ] 13. End-to-end tests
 - [ ] 14. Deploy to Netlify and hand-off
 
 ## Next
 
-Task 12: SEO, GEO, content and headers
+Task 13: End-to-end tests
 
 ## Decisions
 
 Task 11: the editor is verified by unit/component tests and a production build; a hands-on browser pass (real photos, inset drag, HD/4K export, playing the MP4) is still owed and is covered by Task 13 end-to-end tests. The encoder (mediabunny) is lazy-loaded as its own chunk.
+
+Task 12: Lighthouse (vite preview, headless Chrome 159): mobile default preset accessibility 100, best-practices 100, SEO 100, performance 65 (FCP 2.6 s, LCP 3.7 s, TBT 800 ms under 4x CPU throttle; bundle is react-dom + motion); desktop preset performance 96. Mobile performance below 95 is owed (candidates: LazyMotion, smaller main chunk). 4K capability probe now deferred 2.5 s after mount. App root element changed from main to div so the static content section owns the single main landmark.
 
 Design spec: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/`.

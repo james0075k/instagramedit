@@ -1,8 +1,6 @@
-import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { INSTAGRAM_URL } from '../config/site'
 import { InstagramIcon } from './InstagramIcon'
-import { revealItem } from './reveal'
 import { StatsBadge } from './StatsBadge'
 import styles from './Sidebar.module.css'
 
@@ -14,7 +12,7 @@ export interface SidebarProps {
 export function Sidebar({ children }: SidebarProps) {
   return (
     <aside className={styles.sidebar} aria-label="Photos and settings">
-      <motion.div variants={revealItem} className={styles.hero}>
+      <div className={styles.hero}>
         <h1 className={styles.title}>
           Instagram Photo <em>Pile Up</em> Trend
         </h1>
@@ -33,7 +31,7 @@ export function Sidebar({ children }: SidebarProps) {
         <div className={styles.stats}>
           <StatsBadge />
         </div>
-      </motion.div>
+      </div>
       {children}
     </aside>
   )

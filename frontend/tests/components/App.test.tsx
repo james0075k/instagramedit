@@ -199,7 +199,7 @@ describe('App', () => {
       .mockRejectedValueOnce(new Error('encoder'))
       .mockResolvedValueOnce({ blob: new Blob(['v']), mime: 'video/mp4', ext: 'mp4', usedFallback: false })
     const { user, download } = await renderReady()
-    await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('radio', { name: '4K' })).toBeEnabled(), { timeout: 4000 })
     await user.click(screen.getByRole('radio', { name: '4K' }))
     await user.click(download)
     await waitFor(() =>

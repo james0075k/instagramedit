@@ -1,0 +1,125 @@
+/* Static, crawlable content that sits below the app (see index.html). Uses the shared tokens and .glass utility. */
+
+.hero-placeholder {
+  width: min(1200px, calc(100% - 24px));
+  margin: 20px auto;
+  padding: 8px 4px;
+}
+
+.hero-placeholder h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+}
+
+.hero-placeholder em {
+  font-style: italic;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-placeholder p {
+  max-width: 52ch;
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.content {
+  position: relative;
+  width: min(820px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 24px 0 8px;
+  display: grid;
+  gap: 16px;
+}
+
+.content__section {
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 4vw, 32px);
+}
+
+.content__section h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.7rem, 4vw, 2.2rem);
+}
+
+.content__section h3 {
+  margin: 20px 0 6px;
+  font-size: 1.35rem;
+}
+
+.content__section p,
+.content__section li {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.content__section p {
+  margin: 0 0 12px;
+}
+
+.content__section strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.content__section ol,
+.content__section ul {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 8px;
+}
+
+.content__section li::marker {
+  color: var(--accent);
+}
+
+.content__follow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.content__follow:hover {
+  transform: translateY(-1px);
+}
+
+.content__footer {
+  width: min(820px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 24px 0 calc(48px + env(safe-area-inset-bottom));
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.content__footer p {
+  margin: 0;
+}
+
+.content__footer a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  /* Leave room for the fixed phone dock. */
+  .content__footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content__follow {
+    transition: none;
+  }
+}
