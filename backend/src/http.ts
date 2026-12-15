@@ -8,10 +8,16 @@ export function isAllowedOrigin(origin: string | null): boolean {
   return FIXED.has(origin) || PREVIEW.test(origin)
 }
 
-export function json(status: number, body: unknown, origin: string | null): Response {
+export function json(
+  status: number,
+  body: unknown,
+  origin: string | null,
+  extraHeaders: Record<string, string> = {},
+): Response {
   const headers: Record<string, string> = {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
+    ...extraHeaders,
   }
   if (origin !== null && isAllowedOrigin(origin)) {
     headers['access-control-allow-origin'] = origin

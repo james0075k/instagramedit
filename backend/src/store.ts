@@ -1,4 +1,4 @@
-import { getStore } from '@netlify/blobs'
+import { getStore, type Store } from '@netlify/blobs'
 import type { EventType } from './validation'
 
 export type Stats = { videosCreated: number; followClicks: number; uploads: number }
@@ -47,10 +47,11 @@ function normalize(raw: unknown): Stats {
 }
 
 export function createBlobStore(): CounterStore {
-  const store = getStore('counters')
+  let cached: Store | undefined
+  const store = (): Store => (cached ??= getStore('counters'))
 
   async function read(): Promise<{ stats: Stats; etag?: string }> {
-    const found = await store.getWithMetadata(KEY, { type: 'json' })
+    const found = await store().getWithMetadata(KEY, { type: 'json' })
     if (!found) return { stats: { ...EMPTY } }
     return { stats: normalize(found.data), etag: found.etag }
   }
@@ -70,7 +71,7 @@ export function createBlobStore(): CounterStore {
           const { stats, etag } = await read()
           last = stats
           const next = incrementStats(stats, type)
-          const res = await store.setJSON(
+          const res = await store().setJSON(
             KEY,
             next,
             etag ? { onlyIfMatch: etag } : { onlyIfNew: true },
@@ -80,6 +81,7 @@ export function createBlobStore(): CounterStore {
           // fall through and retry
         }
       }
+      console.error('[counters] blob write failed')
       return last
     },
   }

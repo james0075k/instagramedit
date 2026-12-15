@@ -6,6 +6,7 @@
 - Dev (frontend and functions): `npm run dev`
 - Unit tests: `npm test`
 - Typecheck: `npm run typecheck`
+- Backend smoke test: `npx netlify dev` then `curl http://localhost:8888/api/health` (expects `{"status":"ok",...}`; not run in Task 3, dev server did not come up non-interactively)
 - Build: `npm run build`
 - End-to-end tests: `npm run test:e2e`
 - Deploy: `npx netlify deploy --prod` (see Task 14)
@@ -14,7 +15,7 @@
 
 - [x] 1. Monorepo scaffold and progress log
 - [x] 2. Backend core
-- [ ] 3. Backend functions
+- [x] 3. Backend functions
 - [ ] 4. Timeline, easing and geometry
 - [ ] 5. Frame renderer
 - [ ] 6. Photo import
@@ -29,7 +30,7 @@
 
 ## Next
 
-Task 3: Backend functions
+Task 4: Timeline, easing and geometry
 
 ## Decisions
 
