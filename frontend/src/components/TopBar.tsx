@@ -1,0 +1,59 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Download, Monitor, Moon, Sun } from 'lucide-react'
+import { useTheme, type ThemeChoice } from '../theme/useTheme'
+import { Button } from './Button'
+import styles from './TopBar.module.css'
+
+export interface TopBarProps {
+  onDownload(): void
+  downloadDisabled: boolean
+  downloadLabel: string
+}
+
+const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
+  light: 'dark',
+  dark: 'system',
+  system: 'light',
+}
+
+const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const
+
+export function TopBar({ onDownload, downloadDisabled, downloadLabel }: TopBarProps) {
+  const { choice, setChoice } = useTheme()
+  const reduceMotion = useReducedMotion()
+  const next = NEXT_CHOICE[choice]
+  const Icon = THEME_ICON[choice]
+
+  return (
+    <header className={`${styles.bar} glass`}>
+      <p className={styles.wordmark}>
+        Photo <em>Pile</em> Up
+      </p>
+      <div className={styles.actions}>
+        <Button
+          variant="icon"
+          aria-label={`Theme: ${choice}. Switch to ${next} theme`}
+          title={`Theme: ${choice}`}
+          onClick={() => setChoice(next)}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={choice}
+              className={styles.themeIcon}
+              initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.7 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={reduceMotion ? undefined : { opacity: 0, rotate: 45, scale: 0.7 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Icon aria-hidden="true" />
+            </motion.span>
+          </AnimatePresence>
+        </Button>
+        <Button variant="primary" onClick={onDownload} disabled={downloadDisabled}>
+          <Download aria-hidden="true" />
+          {downloadLabel}
+        </Button>
+      </div>
+    </header>
+  )
+}

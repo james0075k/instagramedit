@@ -21,7 +21,7 @@
 - [x] 6. Photo import
 - [x] 7. Editor state
 - [x] 8. Video export
-- [ ] 9. Design system, theme and app shell
+- [x] 9. Design system, theme and app shell
 - [ ] 10. API client and follow gate
 - [ ] 11. Editor UI
 - [ ] 12. SEO, GEO, content and headers
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 9: Design system, theme and app shell
+Task 10: API client and follow gate
 
 ## Decisions
 
