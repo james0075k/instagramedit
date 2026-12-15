@@ -281,6 +281,37 @@ describe('App review fixes', () => {
     expect(screen.queryByRole('img', { name: 'Loading sample photos' })).toBeNull()
   })
 
+  it('late-arriving samples are closed, never shown, when user photos already exist', async () => {
+    let resolve!: (p: Photo[]) => void
+    vi.mocked(createSamplePhotos).mockImplementation(() => new Promise<Photo[]>((r) => (resolve = r)))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.upload(screen.getByTestId('upload-input'), [jpeg('a.jpg'), jpeg('b.jpg')])
+    await waitFor(() => expect(thumbs()).toHaveLength(2))
+    const late = [0, 1, 2].map((i) => fakePhoto(i, true))
+    await act(async () => resolve(late))
+    await waitFor(() => late.forEach((p) => expect(p.preview.close).toHaveBeenCalled()))
+    expect(thumbs()).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /Back to sample/ })).toBeNull()
+  })
+
+  it('closes the sample bitmaps when the app unmounts', async () => {
+    const made = [0, 1, 2].map((i) => fakePhoto(i, true))
+    vi.mocked(createSamplePhotos).mockResolvedValue(made)
+    const { unmount } = render(<App />)
+    await waitFor(() => expect(thumbs()).toHaveLength(3))
+    made.forEach((p) => expect(p.preview.close).not.toHaveBeenCalled())
+    unmount()
+    await waitFor(() => made.forEach((p) => expect(p.preview.close).toHaveBeenCalled()))
+  })
+
+  it('Download is aria-busy while the follow modal chunk loads', async () => {
+    const { user, download } = await renderReady()
+    await user.click(download)
+    expect(await screen.findByRole('dialog', { name: 'One last step' })).toBeInTheDocument()
+    await waitFor(() => expect(download).not.toHaveAttribute('aria-busy'))
+  })
+
   it('page drops are ignored while the follow modal is open', async () => {
     const { user, download } = await renderReady()
     dropFiles([jpeg('d.jpg'), jpeg('f.jpg')])

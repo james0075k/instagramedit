@@ -7,6 +7,7 @@ import styles from './TopBar.module.css'
 export interface TopBarProps {
   onDownload(): void
   downloadDisabled: boolean
+  downloadBusy?: boolean
   downloadLabel: string
 }
 
@@ -18,7 +19,7 @@ const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
 
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const
 
-export function TopBar({ onDownload, downloadDisabled, downloadLabel }: TopBarProps) {
+export function TopBar({ onDownload, downloadDisabled, downloadBusy, downloadLabel }: TopBarProps) {
   const { choice, setChoice } = useTheme()
   const reduceMotion = useReducedMotion()
   const next = NEXT_CHOICE[choice]
@@ -49,7 +50,7 @@ export function TopBar({ onDownload, downloadDisabled, downloadLabel }: TopBarPr
             </m.span>
           </AnimatePresence>
         </Button>
-        <Button variant="primary" onClick={onDownload} disabled={downloadDisabled}>
+        <Button variant="primary" onClick={onDownload} disabled={downloadDisabled} aria-busy={downloadBusy || undefined}>
           <Download aria-hidden="true" />
           {downloadLabel}
         </Button>

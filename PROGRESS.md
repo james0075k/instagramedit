@@ -24,7 +24,7 @@
 - [x] 9. Design system, theme and app shell
 - [x] 10. API client and follow gate
 - [x] 11. Editor UI
-- [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 92-93, gate is 95)
+- [ ] 12. SEO, GEO, content and headers (owed: mobile Lighthouse performance 91-93, gate is 95)
 - [ ] 13. End-to-end tests
 - [ ] 14. Deploy to Netlify and hand-off
 

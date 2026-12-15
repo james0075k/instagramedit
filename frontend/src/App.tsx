@@ -1,4 +1,4 @@
-import { AnimatePresence, LazyMotion, MotionConfig, m } from 'motion/react'
+import { AnimatePresence, LazyMotion, MotionConfig, m, type FeatureBundle } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { trackEvent } from './api/client'
 import { AmbientBackground } from './components/AmbientBackground'
@@ -36,11 +36,30 @@ const NO_PHOTOS: Photo[] = []
 const reducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const FollowGateModal = lazy(() => import('./gate/FollowGateModal').then((mod) => ({ default: mod.FollowGateModal })))
-const loadMotionFeatures = () => whenIdle(1000).then(() => import('./motionFeatures').then((mod) => mod.default))
+const loadGate = () => import('./gate/FollowGateModal').then((mod) => ({ default: mod.FollowGateModal }))
+const FollowGateModal = lazy(loadGate)
+
+const FEATURES_TIMEOUT_MS = 8000
+const NO_FEATURES = {} as unknown as FeatureBundle
 
 export default function App() {
-  const samples = useSamples()
+  const rawSamples = useSamples()
+  const [samplesDropped, setSamplesDropped] = useState(false)
+  const samples = samplesDropped && rawSamples ? [] : rawSamples
+  // If the animation engine cannot load (offline, stale chunk), the reveal is skipped so the UI is never left hidden.
+  const [motionOff, setMotionOff] = useState(false)
+  const loadMotionFeatures = useCallback(
+    () =>
+      Promise.race([
+        whenIdle(1000).then(() => import('./motionFeatures').then((mod) => mod.default)),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), FEATURES_TIMEOUT_MS)),
+      ]).catch(() => {
+        setMotionOff(true)
+        return NO_FEATURES
+      }),
+    [],
+  )
+  const [gatePending, setGatePending] = useState(false)
   const [state, dispatch] = useEditor(NO_PHOTOS)
   const { photos, settings, selectedId, exporting } = state
   const n = photos.length
@@ -66,9 +85,16 @@ export default function App() {
 
   // Samples arrive once; they never overwrite photos the user already added.
   useEffect(() => {
-    if (samples && samples.length > 0 && state.photos.length === 0) dispatch({ type: 'resetSamples', photos: samples })
+    if (!rawSamples || rawSamples.length === 0) return
+    if (state.photos.length === 0) {
+      dispatch({ type: 'resetSamples', photos: rawSamples })
+    } else {
+      // The user got there first: the late samples are never shown, so free their bitmaps.
+      rawSamples.forEach((p) => p.preview.close())
+      setSamplesDropped(true)
+    }
     // Only when the samples arrive.
-  }, [samples])
+  }, [rawSamples])
 
   const can4k = useCan4k(settings.format, settings.quality, dispatch)
 
@@ -156,6 +182,8 @@ export default function App() {
       pause()
       void exp.start()
     } else {
+      setGatePending(true)
+      void loadGate().finally(() => setGatePending(false))
       setGateOpen(true)
     }
   }
@@ -195,8 +223,14 @@ export default function App() {
     <LazyMotion features={loadMotionFeatures}>
     <MotionConfig reducedMotion="user">
       <AmbientBackground />
-      <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadLabel="Download video" />
-      <m.div className={styles.layout} variants={revealGroup} initial="hidden" animate="show">
+      <TopBar onDownload={download} downloadDisabled={downloadDisabled} downloadBusy={gatePending} downloadLabel="Download video" />
+      <m.div
+        key={motionOff ? 'static' : 'reveal'}
+        className={styles.layout}
+        variants={revealGroup}
+        initial={motionOff ? false : 'hidden'}
+        animate="show"
+      >
         <Sidebar>
           <PhotosPanel
             photos={photos}
@@ -259,7 +293,7 @@ export default function App() {
         </Stage>
       </m.div>
       {phone && (
-        <PhoneDock downloadDisabled={downloadDisabled} onDownload={download}>
+        <PhoneDock downloadDisabled={downloadDisabled} downloadBusy={gatePending} onDownload={download}>
           {playbackBar}
         </PhoneDock>
       )}
