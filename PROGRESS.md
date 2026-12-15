@@ -20,7 +20,7 @@
 - [x] 5. Frame renderer
 - [x] 6. Photo import
 - [x] 7. Editor state
-- [ ] 8. Video export
+- [x] 8. Video export
 - [ ] 9. Design system, theme and app shell
 - [ ] 10. API client and follow gate
 - [ ] 11. Editor UI
@@ -30,7 +30,7 @@
 
 ## Next
 
-Task 8: Video export
+Task 9: Design system, theme and app shell
 
 ## Decisions
 
