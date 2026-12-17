@@ -30,6 +30,7 @@
 - [x] 14. Deploy to Netlify and hand-off (live at https://photo-pile-up-trend-james.netlify.app; live mobile Lighthouse 95, a11y 100, BP 93, SEO 100)
 - [x] Owner feedback round 1: no frame on nested photos, preview-first responsive layout (fits 1366x768 and 1920x1080 above the fold, e2e responsive.spec.ts), developer card and byline separator fix, frontend/public/_headers (deployed)
 - [x] Owner feedback round 2 (2026-12-17): transition matched to the trend reels and reference site: stop-motion zoom-out in 12 held steps (smoothstep in log-zoom), small camera nudges, 180 ms pause per photo, transitions alternate 1215 / 1350 ms, inset 12%. Horizontal / Vertical sliders for each photo's landing spot (drag still works).
+- [x] Owner feedback round 3 (2026-12-17): captions centred in the middle by default (Text 1 above Text 2), draggable on the preview or placed with Horizontal / Vertical sliders, text size slider, font picker (15 bundled self-hosted fonts, 6 system fonts, Upload font for any .ttf/.otf/.woff/.woff2; uploaded fonts last for the visit and fall back to the default after a reload).
 
 ## Next
 

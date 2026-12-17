@@ -1,4 +1,4 @@
-import type { FrameState, Photo } from '../types';
+import type { FrameState, Landing, Photo } from '../types';
 import { INSET_SCALE, coverRect, insetRect, zoomFocus } from './geometry';
 
 /**
@@ -15,6 +15,12 @@ export type RenderOptions = {
   textLeft: string;
   textRight: string;
   fontFamily: string;
+  /** Font weight for the captions (default 400). */
+  fontWeight?: number;
+  /** Caption size multiplier, 0.5 to 2 (default 1). */
+  textScale?: number;
+  /** Centre of each caption in percent of the frame (default: both centred, stacked in the middle). */
+  textPos?: { left: Landing; right: Landing };
   /** Preview only: outline the inset of this photo when it is `index - 1`. */
   highlightIndex?: number;
 };
@@ -26,32 +32,63 @@ const MIN_LAYER_PX = 1.5;
 /** How far the stop-motion nudges move the camera. */
 const NUDGE_STRENGTH = 0.95;
 const TEXT_SIZE_RATIO = 0.06;
+/** Captions keep this far from the frame edge. */
 const TEXT_PAD_RATIO = 0.04;
-/** Smallest caption size before the text is condensed instead. */
+/** Smallest caption size (before the size multiplier) before the text is condensed instead. */
 const TEXT_MIN_SIZE_RATIO = 0.03;
-/** Each caption keeps to its own half of the frame. */
-const TEXT_MAX_WIDTH_RATIO = 0.46;
+/** A caption may span this much of the frame width. */
+const TEXT_MAX_WIDTH_RATIO = 0.92;
+
+export const DEFAULT_TEXT_POS: { left: Landing; right: Landing } = {
+  left: { x: 50, y: 44 },
+  right: { x: 50, y: 58 },
+};
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-function fontString(px: number, family: string): string {
+function fontString(px: number, family: string, weight: number): string {
   const fam = /["',]/.test(family) ? family : `"${family}"`;
-  return `${px}px ${fam}`;
+  return `${weight} ${px}px ${fam}`;
 }
 
+export type CaptionKey = 'left' | 'right';
+
+/** Where a caption is drawn, in device pixels: its centre, size and font size. */
+export type CaptionBox = { key: CaptionKey; text: string; cx: number; cy: number; w: number; h: number; size: number; maxWidth: number };
+
+const clampTo = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+
 /**
- * Sets the largest font (up to the default size, down to the minimum) at which
- * `text` fits in `maxWidth`, and returns that size.
+ * Lays out the non-empty captions: each at the largest size (up to the chosen
+ * size) that fits the frame width, centred on its position and kept inside
+ * the frame. Leaves ctx.font set to the last caption's font.
  */
-function fitCaption(ctx: Ctx2D, text: string, maxWidth: number, H: number, family: string): number {
-  const base = Math.round(H * TEXT_SIZE_RATIO);
-  const min = Math.round(H * TEXT_MIN_SIZE_RATIO);
-  ctx.font = fontString(base, family);
-  const width = ctx.measureText(text).width;
-  if (width <= maxWidth) return base;
-  const size = Math.max(min, Math.floor((base * maxWidth) / width));
-  ctx.font = fontString(size, family);
-  return size;
+export function layoutCaptions(ctx: Ctx2D, W: number, H: number, opts: RenderOptions): CaptionBox[] {
+  const scale = Math.min(2, Math.max(0.5, opts.textScale ?? 1));
+  const weight = opts.fontWeight ?? 400;
+  const pos = opts.textPos ?? DEFAULT_TEXT_POS;
+  const pad = W * TEXT_PAD_RATIO;
+  const maxWidth = W * TEXT_MAX_WIDTH_RATIO;
+  const out: CaptionBox[] = [];
+  for (const key of ['left', 'right'] as const) {
+    const text = key === 'left' ? opts.textLeft : opts.textRight;
+    if (!text) continue;
+    const base = Math.round(H * TEXT_SIZE_RATIO * scale);
+    const min = Math.round(H * TEXT_MIN_SIZE_RATIO * scale);
+    ctx.font = fontString(base, opts.fontFamily, weight);
+    let size = base;
+    let w = ctx.measureText(text).width;
+    if (w > maxWidth) {
+      size = Math.max(min, Math.floor((base * maxWidth) / w));
+      ctx.font = fontString(size, opts.fontFamily, weight);
+      w = Math.min(maxWidth, ctx.measureText(text).width);
+    }
+    const h = size;
+    const cx = clampTo((W * pos[key].x) / 100, pad + w / 2, W - pad - w / 2);
+    const cy = clampTo((H * pos[key].y) / 100, pad + h / 2, H - pad - h / 2);
+    out.push({ key, text, cx, cy, w, h, size, maxWidth });
+  }
+  return out;
 }
 
 function clearShadow(ctx: Ctx2D): void {
@@ -146,27 +183,21 @@ export function renderFrame(
     ctx.restore();
   }
 
-  // 5. Captions in device space.
+  // 5. Captions in device space, centred on their positions.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (opts.textLeft || opts.textRight) {
-    const pad = W * TEXT_PAD_RATIO;
-    const maxWidth = W * TEXT_MAX_WIDTH_RATIO;
     ctx.save();
     ctx.fillStyle = '#fff';
-    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,.45)';
     ctx.shadowBlur = H * 0.02;
     ctx.shadowOffsetY = H * 0.003;
-    if (opts.textLeft) {
-      ctx.textAlign = 'left';
-      fitCaption(ctx, opts.textLeft, maxWidth, H, opts.fontFamily);
+    const weight = opts.fontWeight ?? 400;
+    for (const c of layoutCaptions(ctx, W, H, opts)) {
+      ctx.font = fontString(c.size, opts.fontFamily, weight);
       // maxWidth condenses anything still too wide at the minimum size.
-      ctx.fillText(opts.textLeft, pad, H - pad, maxWidth);
-    }
-    if (opts.textRight) {
-      ctx.textAlign = 'right';
-      fitCaption(ctx, opts.textRight, maxWidth, H, opts.fontFamily);
-      ctx.fillText(opts.textRight, W - pad, H - pad, maxWidth);
+      ctx.fillText(c.text, c.cx, c.cy, c.maxWidth);
     }
     ctx.restore();
   }

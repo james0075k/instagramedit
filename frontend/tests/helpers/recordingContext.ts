@@ -193,7 +193,7 @@ export class RecordingContext {
 
   /** Half an em per character at the current font size. */
   measureText(text: string): { width: number } {
-    const px = parseFloat(this.s.font) || 10;
+    const px = parseFloat(/([\d.]+)px/.exec(this.s.font)?.[1] ?? "") || 10;
     return { width: text.length * px * 0.5 };
   }
 

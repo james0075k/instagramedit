@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import { trackEvent } from '../api/client'
 import type { EditorAction } from '../editor/reducer'
-import { CAPTION_FONT } from '../render/captionFont'
 import type { Photo, Settings } from '../types'
 import { exportFilename, triggerDownload } from './download'
 import type { ExportResult } from './exportVideo'
@@ -94,7 +93,7 @@ export function useExport({ photos, settings, dispatch, announce }: Options): {
     // The encoder (mediabunny) is a separate chunk, loaded on first export.
     const run = async (s: Settings) => {
       const { exportVideo } = await import('./exportVideo')
-      return exportVideo({ photos: ph, settings: s, fontFamily: CAPTION_FONT, onProgress, signal: ctrl.signal })
+      return exportVideo({ photos: ph, settings: s, onProgress, signal: ctrl.signal })
     }
 
     try {

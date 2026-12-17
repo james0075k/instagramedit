@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react'
 import { DEFAULT_SETTINGS, editorReducer, initialState } from '../../src/editor/reducer'
 import type { EditorState } from '../../src/editor/reducer'
 import { useEditor } from '../../src/editor/useEditor'
-import type { Photo } from '../../src/types'
+import type { Photo, Settings } from '../../src/types'
 
 function mk(id: string, sample = false): Photo {
   return {
@@ -63,6 +63,21 @@ describe('editorReducer', () => {
     expect(t.settings.textLeft).toHaveLength(40)
     expect(t.settings.textRight).toBe('a ')
     expect(t.settings.format).toBe(DEFAULT_SETTINGS.format)
+  })
+  it('defaults captions to the middle and sanitises caption settings', () => {
+    const s0 = initialState([])
+    expect(s0.settings.textLeftPos.x).toBe(50)
+    expect(s0.settings.textRightPos.x).toBe(50)
+    expect(s0.settings.textRightPos.y).toBeGreaterThan(s0.settings.textLeftPos.y)
+    const t = editorReducer(s0, { type: 'setSettings', patch: { textScale: 9, textLeftPos: { x: -10, y: 300 } } })
+    expect(t.settings.textScale).toBe(2)
+    expect(t.settings.textLeftPos).toEqual({ x: 0, y: 100 })
+    expect(editorReducer(s0, { type: 'setSettings', patch: { textScale: Number.NaN } }).settings.textScale).toBe(1)
+    // A session saved before captions could move restores with the middle positions.
+    const old = { format: 'vertical', quality: 'hd', durationScale: 1, textLeft: 'Hi', textRight: '' } as unknown as Settings
+    const r = editorReducer(s0, { type: 'setSettings', patch: old })
+    expect(r.settings.textLeftPos).toEqual(DEFAULT_SETTINGS.textLeftPos)
+    expect(r.settings.fontId).toBe(DEFAULT_SETTINGS.fontId)
   })
   it('ignores everything but setExporting while exporting', () => {
     const s0 = editorReducer(initialState([mk('a')]), { type: 'setExporting', value: true })

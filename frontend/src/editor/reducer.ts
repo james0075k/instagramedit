@@ -1,4 +1,6 @@
 import { MAX_PHOTOS } from '../config/site'
+import { DEFAULT_FONT_ID } from '../render/captionFont'
+import { DEFAULT_TEXT_POS } from '../render/renderer'
 import type { Landing, Photo, Settings } from '../types'
 
 export type EditorState = {
@@ -14,6 +16,10 @@ export const DEFAULT_SETTINGS: Settings = {
   durationScale: 1,
   textLeft: '',
   textRight: '',
+  fontId: DEFAULT_FONT_ID,
+  textScale: 1,
+  textLeftPos: { ...DEFAULT_TEXT_POS.left },
+  textRightPos: { ...DEFAULT_TEXT_POS.right },
 }
 
 export type EditorAction =
@@ -35,6 +41,11 @@ export function initialState(samples: Photo[]): EditorState {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+function validPos(p: Landing | undefined, fallback: Landing): Landing {
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ...fallback }
+  return { x: clamp(p.x, 0, 100), y: clamp(p.y, 0, 100) }
+}
 
 function moveItem<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list
@@ -91,6 +102,10 @@ export function editorReducer(s: EditorState, a: EditorAction): EditorState {
       if (a.patch.durationScale !== undefined) settings.durationScale = clamp(a.patch.durationScale, 0.5, 2)
       if (a.patch.textLeft !== undefined) settings.textLeft = a.patch.textLeft.slice(0, MAX_TEXT)
       if (a.patch.textRight !== undefined) settings.textRight = a.patch.textRight.slice(0, MAX_TEXT)
+      if (a.patch.textScale !== undefined) settings.textScale = Number.isFinite(a.patch.textScale) ? clamp(a.patch.textScale, 0.5, 2) : 1
+      if (typeof settings.fontId !== 'string') settings.fontId = DEFAULT_FONT_ID
+      settings.textLeftPos = validPos(settings.textLeftPos, DEFAULT_TEXT_POS.left)
+      settings.textRightPos = validPos(settings.textRightPos, DEFAULT_TEXT_POS.right)
       return { ...s, settings }
     }
     case 'setExporting':

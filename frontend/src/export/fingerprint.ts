@@ -14,6 +14,10 @@ export function videoFingerprint(photos: Photo[], settings: Settings): string {
       settings.durationScale,
       settings.textLeft,
       settings.textRight,
+      settings.fontId,
+      settings.textScale,
+      settings.textLeftPos?.x, settings.textLeftPos?.y,
+      settings.textRightPos?.x, settings.textRightPos?.y,
     ],
   })
 }

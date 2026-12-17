@@ -94,7 +94,7 @@ const photo = (id: string, withFile = false): Photo => ({
 const settings = (patch: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, ...patch })
 
 const run = (photos: Photo[], s: Settings, signal = new AbortController().signal, onProgress = vi.fn()) =>
-  exportVideo({ photos, settings: s, fontFamily: 'Instrument Serif', onProgress, signal })
+  exportVideo({ photos, settings: s, onProgress, signal })
 
 beforeEach(() => {
   mb.canEncode = () => true
@@ -154,7 +154,7 @@ describe('exportVideo (WebCodecs path)', () => {
     expect(mb.outputs[0].format).toMatchObject({ options: { fastStart: 'in-memory' } })
     expect(mb.sources[0].config).toMatchObject({ codec: 'avc', bitrate: 12_000_000 })
     expect(mb.sources[0].canvas).toMatchObject({ width: 1600, height: 1200 })
-    expect(document.fonts.load).toHaveBeenCalledWith('48px "Instrument Serif"')
+    expect(document.fonts.load).toHaveBeenCalledWith('400 48px "Instrument Serif", "Iowan Old Style", Georgia, serif')
   })
 
   it('uses the 4k preset and bitrate when 4k is encodable', async () => {

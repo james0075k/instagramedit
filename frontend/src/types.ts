@@ -17,6 +17,13 @@ export type Settings = {
   durationScale: number;
   textLeft: string;
   textRight: string;
+  /** Caption font id from render/captionFont. */
+  fontId: string;
+  /** Caption size multiplier, 0.5 to 2. */
+  textScale: number;
+  /** Centre of each caption, in percent of the frame. */
+  textLeftPos: Landing;
+  textRightPos: Landing;
 };
 /** progress: eased zoom-out fraction (1 = settled). nudge: [zoom, x, y] stop-motion camera jitter. */
 export type FrameState = { index: number; progress: number; nudge?: readonly [number, number, number] };

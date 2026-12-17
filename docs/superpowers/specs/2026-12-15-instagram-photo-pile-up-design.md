@@ -132,7 +132,10 @@ On mobile the sidebar stacks above the stage. The controls dock into a bottom gl
   in-between steps; transitions alternate 1215 ms / 1350 ms. Inset scale 12%. Recursive drawing continues until layers
   become sub-pixel. The duration slider scales the whole timeline. Example: 6 photos = 7.4 s; 50 photos = 71.8 s.
 - Each landing spot can be set by dragging on the preview or with Horizontal / Vertical sliders (0-100%).
-- Overlay text: bottom-left and bottom-right, display font, drawn on every frame.
+- Overlay text (owner feedback round 3): two optional lines, centred in the middle by default (Text 1 above Text 2), each
+  movable by dragging on the preview or with Horizontal / Vertical sliders, kept inside the frame. Text size 50-200%.
+  Font picker: bundled self-hosted fonts (CSP allows same-origin fonts only), system fonts, or an uploaded font file
+  (FontFace API, kept for the visit). Drawn on every frame.
 
 ### 7.4 Quality ("no compression")
 

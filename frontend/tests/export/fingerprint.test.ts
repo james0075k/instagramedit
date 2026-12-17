@@ -36,6 +36,10 @@ describe('videoFingerprint', () => {
     ['durationScale', { durationScale: 1.5 }],
     ['textLeft', { textLeft: 'Summer' }],
     ['textRight', { textRight: '2026' }],
+    ['fontId', { fontId: 'bebas-neue' }],
+    ['textScale', { textScale: 1.5 }],
+    ['textLeftPos', { textLeftPos: { x: 10, y: 10 } }],
+    ['textRightPos', { textRightPos: { x: 90, y: 90 } }],
   ])('changes when %s changes', (_name, patch) => {
     expect(videoFingerprint(photos(), { ...settings(), ...patch })).not.toBe(
       videoFingerprint(photos(), settings()),

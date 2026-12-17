@@ -1,5 +1,7 @@
 import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, canEncodeVideo } from 'mediabunny'
 import { FullResCache } from '../photos/load'
+import { fontById, loadCaptionFont } from '../render/captionFont'
+import { captionOptions } from '../render/captionOptions'
 import { BITRATE, EXPORT_PRESETS, INSET_SCALE } from '../render/geometry'
 import { renderFrame, type ImageSourceFn } from '../render/renderer'
 import { frameAt, totalDurationMs } from '../render/timeline'
@@ -18,7 +20,6 @@ export type ExportResult = {
 export type ExportOptions = {
   photos: Photo[]
   settings: Settings
-  fontFamily: string
   onProgress: (p: number) => void
   signal: AbortSignal
 }
@@ -34,7 +35,6 @@ const FALLBACK_MIME_TYPES = [
   'video/webm;codecs=vp9',
   'video/webm',
 ]
-const FONT_SPEC = '48px "Instrument Serif"'
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 type DrawSource = CanvasImageSource & { width: number; height: number }
@@ -100,13 +100,6 @@ function frameCount(totalMs: number): number {
   return Math.max(1, Math.ceil((totalMs * FPS) / 1000 - 1e-6))
 }
 
-async function loadFonts(): Promise<void> {
-  try {
-    if (typeof document !== 'undefined' && document.fonts) await document.fonts.load(FONT_SPEC)
-  } catch {
-    // Rendering falls back to the next font in the stack.
-  }
-}
 
 function createCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
@@ -126,7 +119,7 @@ const yieldToEventLoop = (): Promise<void> => new Promise((r) => setTimeout(r, 0
 
 export async function exportVideo(o: ExportOptions): Promise<ExportResult> {
   throwIfAborted(o.signal)
-  await loadFonts()
+  await loadCaptionFont(fontById(o.settings.fontId))
   const { format, quality } = o.settings
   if (await canExportQuality(quality, format)) return encodeMp4(o, quality)
   if (quality === '4k' && (await canExportQuality('hd', format))) return encodeMp4(o, 'hd')
@@ -139,11 +132,7 @@ async function encodeMp4(o: ExportOptions, quality: Quality): Promise<ExportResu
   const n = photos.length
   const total = totalDurationMs(n, settings.durationScale)
   const frames = frameCount(total)
-  const renderOpts = {
-    textLeft: settings.textLeft,
-    textRight: settings.textRight,
-    fontFamily: o.fontFamily,
-  }
+  const renderOpts = captionOptions(settings)
 
   const canvas = createCanvas(W, H)
   const ctx = context2d(canvas)
@@ -215,11 +204,7 @@ async function recordFallback(o: ExportOptions): Promise<ExportResult> {
   const { width: W, height: H } = EXPORT_PRESETS.hd[settings.format]
   const n = photos.length
   const total = totalDurationMs(n, settings.durationScale)
-  const renderOpts = {
-    textLeft: settings.textLeft,
-    textRight: settings.textRight,
-    fontFamily: o.fontFamily,
-  }
+  const renderOpts = captionOptions(settings)
 
   // captureStream exists only on HTMLCanvasElement, not on OffscreenCanvas.
   const canvas = document.createElement('canvas')

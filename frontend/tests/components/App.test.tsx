@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from '../../src/editor/reducer'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -543,7 +544,7 @@ describe('App final review fixes', () => {
         { key: 'k1', file: files[0], landing: { x: 12, y: 34 } },
         { key: 'k2', file: files[1], landing: { x: 56, y: 78 } },
       ],
-      settings: { format: 'vertical', quality: 'hd', durationScale: 1.5, textLeft: 'Back', textRight: '' },
+      settings: { ...DEFAULT_SETTINGS, format: 'vertical', quality: 'hd', durationScale: 1.5, textLeft: 'Back', textRight: '' },
     })
     const { user } = await renderReady()
     const restoreBtn = await screen.findByRole('button', { name: 'Restore your last 2 photos' })
@@ -575,7 +576,7 @@ describe('App final review fixes', () => {
         { key: 'k1', file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } },
         { key: 'k2', file: jpeg('r2.jpg'), landing: { x: 3, y: 4 } },
       ],
-      settings: { format: 'horizontal', quality: '4k', durationScale: 1, textLeft: '', textRight: '' },
+      settings: { ...DEFAULT_SETTINGS, format: 'horizontal', quality: '4k', durationScale: 1, textLeft: '', textRight: '' },
     })
     const { user } = await renderReady()
     await user.click(await screen.findByRole('button', { name: 'Restore your last 2 photos' }))
@@ -590,7 +591,7 @@ describe('App final review fixes', () => {
   it('Dismiss forgets the saved session', async () => {
     useSaved({
       entries: [{ key: 'k1', file: jpeg('r1.jpg'), landing: { x: 1, y: 2 } }],
-      settings: { format: 'horizontal', quality: 'hd', durationScale: 1, textLeft: '', textRight: '' },
+      settings: { ...DEFAULT_SETTINGS, format: 'horizontal', quality: 'hd', durationScale: 1, textLeft: '', textRight: '' },
     })
     const { user } = await renderReady()
     await screen.findByRole('button', { name: 'Restore your last photo' })

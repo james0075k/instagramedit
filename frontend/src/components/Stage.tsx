@@ -6,6 +6,7 @@ import { frameAt } from '../render/timeline'
 import type { PlaybackClock } from '../playback/usePlayback'
 import type { Landing, Photo, Settings } from '../types'
 import { PreviewCanvas } from './PreviewCanvas'
+import type { CaptionKey } from '../render/renderer'
 import { revealItem } from './reveal'
 import styles from './Stage.module.css'
 
@@ -19,6 +20,7 @@ export interface StageProps {
   highlightIndex?: number
   hint: string
   onLandingDrag?(landing: Landing): void
+  onCaptionDrag?(key: CaptionKey, pos: Landing): void
   /** Playback controls, kept with the preview so both always fit on screen together. */
   controls?: ReactNode
   className?: string
@@ -37,6 +39,7 @@ export function Stage({
   highlightIndex,
   hint,
   onLandingDrag,
+  onCaptionDrag,
   controls,
   className,
   children,
@@ -81,6 +84,7 @@ export function Stage({
                   clock={clock}
                   highlightIndex={highlightIndex}
                   onLandingDrag={onLandingDrag}
+                  onCaptionDrag={onCaptionDrag}
                 />
               )}
             </div>

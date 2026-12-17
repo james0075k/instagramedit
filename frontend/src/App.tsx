@@ -35,6 +35,7 @@ import { loadSession } from './session/sessionStore'
 import { useSavedSession } from './session/useSavedSession'
 import { usePlayback } from './playback/usePlayback'
 import { photoSettledAtMs, totalDurationMs } from './render/timeline'
+import type { CaptionKey } from './render/renderer'
 import type { Landing, Photo } from './types'
 import styles from './App.module.css'
 
@@ -84,6 +85,7 @@ export default function App() {
   const onlySamples = n > 0 && photos.every((p) => p.sample)
   // Until the user touches anything, the samples loop so the landing page always shows the effect.
   const [interacted, setInteracted] = useState(false)
+  const [captionLine, setCaptionLine] = useState<CaptionKey>('left')
   const playback = usePlayback(totalMs, {
     autoplay: samples !== null && onlySamples,
     loop: onlySamples && !interacted && !reducedMotion(),
@@ -352,6 +354,11 @@ export default function App() {
           ready={samples !== null || n > 0}
           photos={photos}
           settings={settings}
+          onCaptionDrag={exporting ? undefined : (key, pos) => {
+            setInteracted(true)
+            setCaptionLine(key)
+            dispatch({ type: 'setSettings', patch: key === 'left' ? { textLeftPos: pos } : { textRightPos: pos } })
+          }}
           timeMs={playback.timeMs}
           totalMs={totalMs}
           clock={playback.clock}
@@ -371,10 +378,15 @@ export default function App() {
               onQuality={(quality) => dispatch({ type: 'setSettings', patch: { quality } })}
             />
             <TextInputs
-              left={settings.textLeft}
-              right={settings.textRight}
+              settings={settings}
               disabled={exporting}
-              onChange={(patch) => dispatch({ type: 'setSettings', patch })}
+              onChange={(patch) => {
+                setInteracted(true)
+                dispatch({ type: 'setSettings', patch })
+              }}
+              onMessage={announce}
+              line={captionLine}
+              onLine={setCaptionLine}
             />
           </Panel>
         </Stage>

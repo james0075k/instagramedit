@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderFrame, HIGHLIGHT_COLOR, type ImageSourceFn, type RenderOptions } from '../../src/render/renderer';
+import { renderFrame, layoutCaptions, DEFAULT_TEXT_POS, HIGHLIGHT_COLOR, type ImageSourceFn, type RenderOptions } from '../../src/render/renderer';
 import { INSET_SCALE, insetRect, zoomFocus } from '../../src/render/geometry';
 import type { Landing } from '../../src/types';
 import { RecordingContext, applyMatrix, fakeImage, type FakeImage } from '../helpers/recordingContext';
@@ -111,7 +111,7 @@ describe('renderFrame', () => {
     expect([dx, dy, dw, dh]).toEqual([0, 0, W, H]);
   });
 
-  it('draws text only when non-empty, in the given font, untransformed', () => {
+  it('draws text only when non-empty, in the given font and weight, centred in the middle by default', () => {
     const none = new RecordingContext();
     renderFrame(none.asContext(), W, H, makePhotos(2), makeSource().fn, { index: 1, progress: 0.3 }, opts);
     expect(none.texts()).toHaveLength(0);
@@ -124,55 +124,66 @@ describe('renderFrame', () => {
     const lt = left.texts();
     expect(lt).toHaveLength(1);
     expect(lt[0].args[0]).toBe('Summer');
-    expect(lt[0].font).toContain('Geist Variable');
-    expect(lt[0].font).toBe(`${Math.round(H * 0.06)}px "Geist Variable"`);
+    expect(lt[0].font).toBe(`400 ${Math.round(H * 0.06)}px "Geist Variable"`);
+    expect(lt[0].textAlign).toBe('center');
     expect(lt[0].scale).toBe(1);
-    expect(lt[0].args[1]).toBeCloseTo(W * 0.04, 6);
+    expect(lt[0].args[1]).toBeCloseTo(W * (DEFAULT_TEXT_POS.left.x / 100), 6);
+    expect(lt[0].args[2]).toBeCloseTo(H * (DEFAULT_TEXT_POS.left.y / 100), 6);
 
     const both = new RecordingContext();
     renderFrame(
       both.asContext(), W, H, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
-      { ...opts, textLeft: 'A', textRight: 'B', fontFamily: '"Geist Variable", sans-serif' },
+      { ...opts, textLeft: 'A', textRight: 'B', fontFamily: '"Geist Variable", sans-serif', fontWeight: 800 },
     );
     const bt = both.texts();
     expect(bt.map((t) => t.args[0])).toEqual(['A', 'B']);
-    expect(bt[0].font).toBe(`${Math.round(H * 0.06)}px "Geist Variable", sans-serif`);
-    expect(bt[1].args[1]).toBeCloseTo(W - W * 0.04, 6);
+    expect(bt[0].font).toBe(`800 ${Math.round(H * 0.06)}px "Geist Variable", sans-serif`);
+    // Stacked: same centre line, second below the first.
+    expect(bt[1].args[1]).toBeCloseTo(bt[0].args[1], 6);
+    expect(bt[1].args[2]).toBeGreaterThan(bt[0].args[2]);
   });
 
-  it('shrinks long captions to fit their half of the frame, never below 3% of H', () => {
+  it('places captions at their positions and size, kept inside the frame', () => {
+    const ctx = new RecordingContext();
+    renderFrame(
+      ctx.asContext(), W, H, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
+      { ...opts, textLeft: 'Top', textRight: 'Corner', textScale: 2, textPos: { left: { x: 30, y: 20 }, right: { x: 100, y: 100 } } },
+    );
+    const [l, r] = ctx.texts();
+    expect(parseFloat(l.font.split(' ')[1])).toBe(Math.round(H * 0.12));
+    expect(l.args[1]).toBeCloseTo(W * 0.3, 6);
+    expect(l.args[2]).toBeCloseTo(H * 0.2, 6);
+    // 'Corner' at 144px is 6 * 72 = 432px wide: its right edge stops at the padding.
+    const size = Math.round(H * 0.12);
+    expect(r.args[1] + (6 * size * 0.5) / 2).toBeCloseTo(W - W * 0.04, 6);
+    expect(r.args[2] + size / 2).toBeCloseTo(H - W * 0.04, 6);
+  });
+
+  it('shrinks long captions to fit the frame width, never below 3% of H', () => {
     const VW = 1200;
     const VH = 1600;
-    const long = 'x'.repeat(40);
     const ctx = new RecordingContext();
     renderFrame(
       ctx.asContext(), VW, VH, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
-      { ...opts, textLeft: long, textRight: 'y'.repeat(30) },
+      { ...opts, textLeft: 'x'.repeat(40), textRight: 'm'.repeat(30) },
     );
     const [l, r] = ctx.texts();
-    const px = (t: { font: string }) => parseFloat(t.font);
-    const maxW = VW * 0.46;
-    // 40 chars at 0.5 em: fits at 27.6px, but the floor is 3% of H (48px).
-    expect(px(l)).toBe(Math.round(VH * 0.03));
-    // 30 chars: 552 / 15 = 36.8px would fit, so it is clamped to the floor too; maxWidth keeps both inside.
-    expect(px(r)).toBe(Math.round(VH * 0.03));
-    for (const t of [l, r]) {
-      expect(t.maxWidth).toBeDefined();
-      expect(t.maxWidth!).toBeLessThanOrEqual(maxW + 1e-6);
-    }
-    // Left and right never overlap.
-    expect(l.args[1] + l.maxWidth!).toBeLessThanOrEqual(r.args[1] - r.maxWidth! + 1e-6);
+    const px = (t: { font: string }) => parseFloat(t.font.split(' ')[1]);
+    const maxW = VW * 0.92;
+    // 40 chars at 0.5 em fit at 55.2px: between the floor (48px) and the default (96px).
+    expect(px(l)).toBeLessThan(Math.round(VH * 0.06));
+    expect(px(l)).toBeGreaterThanOrEqual(Math.round(VH * 0.03));
+    expect(40 * px(l) * 0.5).toBeLessThanOrEqual(maxW + 1e-6);
+    expect(px(r)).toBeLessThan(Math.round(VH * 0.06));
+    for (const t of [l, r]) expect(t.maxWidth!).toBeLessThanOrEqual(maxW + 1e-6);
+  });
 
-    // A medium caption shrinks between the floor and the default size, to fit.
-    const mid = new RecordingContext();
-    renderFrame(
-      mid.asContext(), W, H, makePhotos(2), makeSource().fn, { index: 1, progress: 1 },
-      { ...opts, textLeft: 'm'.repeat(24), textRight: '' },
-    );
-    const m = mid.texts()[0];
-    expect(px(m)).toBeLessThan(Math.round(H * 0.06));
-    expect(px(m)).toBeGreaterThanOrEqual(Math.round(H * 0.03));
-    expect(24 * px(m) * 0.5).toBeLessThanOrEqual(W * 0.46 + 1e-6);
+  it('layoutCaptions reports the boxes the renderer draws', () => {
+    const ctx = new RecordingContext();
+    const boxes = layoutCaptions(ctx.asContext(), W, H, { ...opts, textLeft: 'Hi', textRight: '' });
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]).toMatchObject({ key: 'left', text: 'Hi', size: Math.round(H * 0.06) });
+    expect(boxes[0].w).toBeCloseTo(2 * Math.round(H * 0.06) * 0.5, 6);
   });
 
   it('draws the accent outline only when highlightIndex is the previous photo', () => {
