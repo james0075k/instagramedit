@@ -274,7 +274,7 @@ export default function App() {
 
   const hint =
     highlightIndex !== undefined
-      ? 'Drag the highlighted photo to choose where it lands in the next one.'
+      ? 'Drag the highlighted photo, or use the Horizontal and Vertical sliders, to choose where it lands.'
       : selectedIndex >= 0
         ? 'This is the final photo.'
         : n === 1
@@ -395,6 +395,8 @@ export default function App() {
             onReorder={(from, to) => dispatch({ type: 'reorder', from, to })}
             onMove={(delta) => selectedId && dispatch({ type: 'move', id: selectedId, delta })}
             onRemove={removeSelected}
+            landing={highlightIndex !== undefined ? photos[highlightIndex].landing : null}
+            onLanding={dragLanding}
             onResetSamples={() => {
               if (!samples) return
               dispatch({ type: 'resetSamples', photos: samples })

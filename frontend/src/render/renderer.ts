@@ -23,6 +23,8 @@ export const HIGHLIGHT_COLOR = '#8b7bff';
 
 /** Layers narrower than this (in device pixels) are not drawn. */
 const MIN_LAYER_PX = 1.5;
+/** How far the stop-motion nudges move the camera. */
+const NUDGE_STRENGTH = 0.95;
 const TEXT_SIZE_RATIO = 0.06;
 const TEXT_PAD_RATIO = 0.04;
 /** Smallest caption size before the text is condensed instead. */
@@ -91,14 +93,20 @@ export function renderFrame(
   ctx.save();
   let saves = 0;
   try {
+    // The whole next scene is one rigid composition and the camera pulls back
+    // out of it. A stop-motion nudge jitters zoom and position slightly; the
+    // pan is clamped so the frame edge never shows.
     let cameraScale = 1;
     if (top > 0 && state.progress < 1) {
       const p = Math.max(0, state.progress);
-      cameraScale = (1 / INSET_SCALE) ** (1 - p);
+      const [nz, nx, ny] = state.nudge ?? [0, 0, 0];
+      cameraScale = Math.max(1, (1 / INSET_SCALE) ** (1 - p) * (1 + nz));
       const { fx, fy } = zoomFocus(photos[top - 1].landing, W, H);
-      ctx.translate(fx, fy);
+      const margin = cameraScale - 1;
+      const camX = Math.max(-margin, Math.min(0, (-margin * fx) / W + nx * NUDGE_STRENGTH));
+      const camY = Math.max(-margin, Math.min(0, (-margin * fy) / H + ny * NUDGE_STRENGTH));
+      ctx.translate(W * camX, H * camY);
       ctx.scale(cameraScale, cameraScale);
-      ctx.translate(-fx, -fy);
     }
 
     // 3. Layers, outer first. Each inset is just the photo, cover-cropped and

@@ -45,7 +45,7 @@ test('1366x768: the Vertical 3:4 preview keeps its shape and stays above the fol
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Upload photos' })).toBeEnabled()
-  await page.getByText('Vertical', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Format' }).getByText('Vertical', { exact: true }).click()
   // The format picker sits below the preview; clicking it scrolled the page, so go back to the top.
   await page.evaluate(() => window.scrollTo(0, 0))
   const frame = page.getByRole('region', { name: 'Preview' }).locator('> div').first()

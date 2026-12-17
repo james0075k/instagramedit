@@ -1,6 +1,6 @@
 import type { Format, Landing, Quality } from '../types';
 
-export const INSET_SCALE = 0.14;
+export const INSET_SCALE = 0.12;
 
 export const EXPORT_PRESETS: Record<Quality, Record<Format, { width: number; height: number }>> = {
   hd: {

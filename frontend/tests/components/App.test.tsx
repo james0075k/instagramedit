@@ -240,7 +240,7 @@ describe('App', () => {
   it('selecting a photo shows the landing hint, the last one says it is final', async () => {
     const { user } = await renderReady()
     await user.click(thumbs()[0])
-    expect(screen.getByText('Drag the highlighted photo to choose where it lands in the next one.')).toBeInTheDocument()
+    expect(screen.getByText('Drag the highlighted photo, or use the Horizontal and Vertical sliders, to choose where it lands.')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Photo 1 is highlighted inside photo 2/ })).toHaveAttribute('tabindex', '0')
     await user.click(thumbs()[2])
     expect(screen.getByText('This is the final photo.')).toBeInTheDocument()

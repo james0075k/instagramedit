@@ -18,4 +18,5 @@ export type Settings = {
   textLeft: string;
   textRight: string;
 };
-export type FrameState = { index: number; progress: number };
+/** progress: eased zoom-out fraction (1 = settled). nudge: [zoom, x, y] stop-motion camera jitter. */
+export type FrameState = { index: number; progress: number; nudge?: readonly [number, number, number] };

@@ -1,9 +1,10 @@
 import { ImagePlus, Undo2 } from 'lucide-react'
 import { lazy, Suspense, useRef } from 'react'
 import { MAX_PHOTOS } from '../config/site'
-import type { Photo } from '../types'
+import type { Landing, Photo } from '../types'
 import { Button } from './Button'
 import { Panel } from './Panel'
+import { LandingControl } from './LandingControl'
 import { PhotoControls } from './PhotoControls'
 import styles from './PhotosPanel.module.css'
 
@@ -25,6 +26,9 @@ export interface PhotosPanelProps {
   onMove(delta: -1 | 1): void
   onRemove(): void
   onResetSamples(): void
+  /** Where the selected photo lands in the next one; null for the last photo or no selection. */
+  landing?: Landing | null
+  onLanding?(landing: Landing): void
 }
 
 const ACCEPT = 'image/*,.heic,.heif'
@@ -109,6 +113,10 @@ export function PhotosPanel(p: PhotosPanelProps) {
         onReplace={() => replaceRef.current?.click()}
         onRemove={p.onRemove}
       />
+
+      {p.onLanding && (
+        <LandingControl landing={p.landing ?? null} disabled={p.disabled || p.busy} onChange={p.onLanding} />
+      )}
 
       {p.canResetSamples && (
         <button type="button" className={styles.reset} disabled={p.disabled || p.busy} onClick={p.onResetSamples}>

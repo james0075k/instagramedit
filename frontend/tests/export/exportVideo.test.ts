@@ -137,12 +137,12 @@ describe('layersNeedingFullRes', () => {
 })
 
 describe('exportVideo (WebCodecs path)', () => {
-  it('adds ceil(2600/1000*30) = 78 frames for 2 photos and reaches progress 1', async () => {
+  it('adds ceil(1575/1000*30) = 48 frames for 2 photos and reaches progress 1', async () => {
     const onProgress = vi.fn()
     const res = await run([photo('a'), photo('b')], settings(), new AbortController().signal, onProgress)
-    expect(mb.adds).toHaveLength(78)
+    expect(mb.adds).toHaveLength(48)
     expect(mb.adds[0]).toEqual([0, 1 / 30])
-    expect(mb.adds[77][0]).toBeCloseTo(77 / 30)
+    expect(mb.adds[47][0]).toBeCloseTo(47 / 30)
     expect(onProgress).toHaveBeenLastCalledWith(1)
     expect(res.mime).toBe('video/mp4')
     expect(res.ext).toBe('mp4')

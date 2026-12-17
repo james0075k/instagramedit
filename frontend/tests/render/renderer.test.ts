@@ -41,8 +41,8 @@ describe('renderFrame', () => {
     const draws = ctx.draws();
     expect(draws.map((d) => tagOf(d.image))).toEqual([2, 1, 0]);
     expect(draws[0].scale).toBeCloseTo(1, 9);
-    expect(draws[1].scale).toBeCloseTo(0.14, 9);
-    expect(draws[2].scale).toBeCloseTo(0.0196, 9);
+    expect(draws[1].scale).toBeCloseTo(0.12, 9);
+    expect(draws[2].scale).toBeCloseTo(0.0144, 9);
     expect(ctx.depth).toBe(0);
   });
 
@@ -90,7 +90,7 @@ describe('renderFrame', () => {
     renderFrame(new RecordingContext().asContext(), W, H, makePhotos(3), settled.fn, { index: 2, progress: 1 }, opts);
     expect(settled.requests[0]).toEqual({ index: 2, scale: 1 });
     expect(settled.requests[1].index).toBe(1);
-    expect(settled.requests[1].scale).toBeCloseTo(0.14, 9);
+    expect(settled.requests[1].scale).toBeCloseTo(0.12, 9);
 
     const zooming = makeSource();
     renderFrame(new RecordingContext().asContext(), W, H, makePhotos(2), zooming.fn, { index: 1, progress: 0 }, opts);
@@ -238,10 +238,30 @@ describe('renderFrame', () => {
     renderFrame(ctx.asContext(), W, H, photos, makeSource().fn, { index: 2, progress: 0.4 }, opts);
     const { fx, fy } = zoomFocus(photos[1].landing, W, H);
     const t = ctx.translates();
-    expect(t[0]).toEqual([fx, fy]);
-    expect(t[1]).toEqual([-fx, -fy]);
+    // Scaling about the landing focus: translate by focus * (1 - zoom).
+    const k = (1 / INSET_SCALE) ** 0.6;
+    expect(t[0][0]).toBeCloseTo(fx * (1 - k), 9);
+    expect(t[0][1]).toBeCloseTo(fy * (1 - k), 9);
     const r1 = insetRect(photos[1].landing, W, H);
-    expect(t[2]).toEqual([r1.x, r1.y]);
+    expect(t[1]).toEqual([r1.x, r1.y]);
+  });
+
+  it('applies a stop-motion nudge to zoom and position, never showing the frame edge', () => {
+    const plain = new RecordingContext();
+    const photos = makePhotos(2, { x: 50, y: 50 });
+    renderFrame(plain.asContext(), W, H, photos, makeSource().fn, { index: 1, progress: 0.5 }, opts);
+    const nudged = new RecordingContext();
+    renderFrame(nudged.asContext(), W, H, photos, makeSource().fn, { index: 1, progress: 0.5, nudge: [0.03, 0.009, -0.005] }, opts);
+    const a = plain.draws()[0];
+    const b = nudged.draws()[0];
+    expect(b.scale).toBeCloseTo(a.scale * 1.03, 9);
+    expect(b.matrix.e).not.toBeCloseTo(a.matrix.e, 3);
+    // Corner-pinned landing: the pan is clamped so the photo still covers the frame.
+    const corner = new RecordingContext();
+    renderFrame(corner.asContext(), W, H, makePhotos(2, { x: 0, y: 0 }), makeSource().fn, { index: 1, progress: 0.5, nudge: [0, 0.009, -0.005] }, opts);
+    const c = corner.draws()[0];
+    expect(c.matrix.e).toBeLessThanOrEqual(0);
+    expect(c.matrix.f).toBeLessThanOrEqual(0);
   });
 
   it('draws insets with no print border and no drop shadow (no frame)', () => {

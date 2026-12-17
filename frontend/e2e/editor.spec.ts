@@ -59,7 +59,7 @@ test('dragging the inset on the canvas keeps the stage meta and logs no errors',
   const meta = page.getByRole('region', { name: 'Preview' }).locator('p').first()
   const before = await meta.textContent()
   await page.getByRole('button', { name: /^Photo 1 of 3: / }).click()
-  await expect(page.getByText('Drag the highlighted photo to choose where it lands in the next one.')).toBeVisible()
+  await expect(page.getByText('Drag the highlighted photo, or use the Horizontal and Vertical sliders, to choose where it lands.')).toBeVisible()
 
   const canvas = page.getByRole('region', { name: 'Preview' }).locator('canvas')
   const box = (await canvas.boundingBox())!
@@ -75,7 +75,7 @@ test('dragging the inset on the canvas keeps the stage meta and logs no errors',
 
 test('an EXIF-rotated photo is shown upright (portrait, red corner top-right)', async ({ page }) => {
   // Vertical 3:4 matches the upright 1500x2000 photo exactly, so the preview shows all of it.
-  await page.getByText('Vertical', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Format' }).getByText('Vertical', { exact: true }).click()
   await upload(page, [await exifRotatedJpeg(page)])
   await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('1 photo added.')

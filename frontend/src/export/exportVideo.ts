@@ -58,7 +58,8 @@ export function layersNeedingFullRes(state: FrameState, n: number): number[] {
   const top = Math.min(Math.max(0, Math.floor(state.index)), n - 1)
   let scale = 1
   if (top > 0 && state.progress < 1) {
-    scale = (1 / INSET_SCALE) ** (1 - Math.max(0, state.progress))
+    const nz = state.nudge?.[0] ?? 0
+    scale = Math.max(1, (1 / INSET_SCALE) ** (1 - Math.max(0, state.progress)) * (1 + nz))
   }
   const out: number[] = []
   for (let i = top; i >= 0 && scale > FULL_RES_THRESHOLD; i--) {

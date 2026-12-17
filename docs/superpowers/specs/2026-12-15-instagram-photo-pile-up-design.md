@@ -126,11 +126,12 @@ On mobile the sidebar stacks above the stage. The controls dock into a bottom gl
 
 - Each photo is drawn cover-cropped to fill the frame.
 - The previous photo sits inside the current one as an inset at a user-chosen position (default bottom-right area),
-  at inset scale ~0.14, with no border and no shadow (owner feedback round 1: "no fade and no frame", matching the reference sample).
-- Timeline per photo: hold, then a camera zoom-out transition where the full-frame photo shrinks into its slot in the
-  next photo. Easing: smooth cubic (ease-in-out). Recursive drawing continues until layers become sub-pixel.
-- Auto duration grows with photo count (about 0.9 s per photo, first and last held slightly longer), scaled by the
-  slider. Example: 10 photos ≈ 10 s; 50 photos ≈ 46 s.
+  at inset scale 0.12, with no border and no shadow (owner feedback round 1: "no fade and no frame", matching the reference sample).
+- Timeline per photo (owner feedback round 2, matched to the trend reels): a 180 ms full-screen pause, then a camera
+  zoom-out in 12 held stop-motion steps (smoothstep in log-zoom space) with small deterministic camera nudges on the
+  in-between steps; transitions alternate 1215 ms / 1350 ms. Inset scale 12%. Recursive drawing continues until layers
+  become sub-pixel. The duration slider scales the whole timeline. Example: 6 photos = 7.4 s; 50 photos = 71.8 s.
+- Each landing spot can be set by dragging on the preview or with Horizontal / Vertical sliders (0-100%).
 - Overlay text: bottom-left and bottom-right, display font, drawn on every frame.
 
 ### 7.4 Quality ("no compression")

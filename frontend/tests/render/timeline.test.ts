@@ -1,50 +1,86 @@
 import { describe, it, expect } from 'vitest';
-import { easeInOutCubic } from '../../src/render/easing';
-import { totalDurationMs, frameAt, photoSettledAtMs } from '../../src/render/timeline';
+import { easeInOutCubic, smoothstep } from '../../src/render/easing';
+import {
+  CAMERA_NUDGES, PAUSE_MS, TRANSITION_MS, TRANSITION_STEPS,
+  totalDurationMs, frameAt, photoSettledAtMs,
+} from '../../src/render/timeline';
 
-describe('easeInOutCubic', () => {
+describe('easing', () => {
   it('hits endpoints and midpoint', () => {
-    expect(easeInOutCubic(0)).toBe(0);
-    expect(easeInOutCubic(1)).toBe(1);
-    expect(easeInOutCubic(0.5)).toBe(0.5);
+    for (const f of [easeInOutCubic, smoothstep]) {
+      expect(f(0)).toBe(0);
+      expect(f(1)).toBe(1);
+      expect(f(0.5)).toBe(0.5);
+    }
   });
   it('is monotonic', () => {
-    let prev = -1;
-    for (let i = 0; i <= 100; i++) {
-      const v = easeInOutCubic(i / 100);
-      expect(v).toBeGreaterThanOrEqual(prev);
-      prev = v;
+    for (const f of [easeInOutCubic, smoothstep]) {
+      let prev = -1;
+      for (let i = 0; i <= 100; i++) {
+        const v = f(i / 100);
+        expect(v).toBeGreaterThanOrEqual(prev);
+        prev = v;
+      }
     }
   });
 });
 
 describe('totalDurationMs', () => {
-  it('computes durations', () => {
-    expect(totalDurationMs(10, 1)).toBe(10200);
-    expect(totalDurationMs(50, 1)).toBe(48200);
-    expect(totalDurationMs(10, 2)).toBe(20400);
-    expect(totalDurationMs(10, 5)).toBe(20400);
-    expect(totalDurationMs(2, 1)).toBe(2600);
-    expect(totalDurationMs(1, 1)).toBe(2100);
+  it('is a pause per photo plus alternating 1215 / 1350 ms transitions', () => {
+    expect(totalDurationMs(2, 1)).toBe(2 * 180 + 1215);
+    expect(totalDurationMs(3, 1)).toBe(3 * 180 + 1215 + 1350);
+    expect(totalDurationMs(10, 1)).toBe(10 * 180 + 5 * 1215 + 4 * 1350);
+    expect(totalDurationMs(10, 2)).toBe(2 * totalDurationMs(10, 1));
+    expect(totalDurationMs(10, 5)).toBe(2 * totalDurationMs(10, 1));
+    expect(totalDurationMs(1, 1)).toBeGreaterThan(0);
     expect(totalDurationMs(0, 1)).toBe(0);
   });
 });
 
 describe('frameAt', () => {
-  it('handles holds and transitions', () => {
+  it('holds each photo full-screen for the pause', () => {
     expect(frameAt(0, 10, 1)).toEqual({ index: 0, progress: 1 });
-    const mid = frameAt(900 + 250, 10, 1);
-    expect(mid.index).toBe(1);
-    expect(mid.progress).toBeCloseTo(0.5, 9);
-    expect(frameAt(900 + 500, 10, 1)).toEqual({ index: 1, progress: 1 });
+    expect(frameAt(PAUSE_MS - 1, 10, 1)).toEqual({ index: 0, progress: 1 });
     expect(frameAt(1e9, 10, 1)).toEqual({ index: 9, progress: 1 });
     expect(frameAt(-5, 10, 1).index).toBe(0);
   });
-  it('scales with durationScale', () => {
-    const f = frameAt((900 + 250) * 2, 10, 2);
-    expect(f.index).toBe(1);
-    expect(f.progress).toBeCloseTo(0.5, 9);
+
+  it('starts the zoom-out on the previous scene, exactly', () => {
+    expect(frameAt(PAUSE_MS, 10, 1)).toEqual({ index: 1, progress: 0 });
   });
+
+  it('moves in held stop-motion steps, eased with a smoothstep', () => {
+    const len = TRANSITION_MS[0];
+    const stepMs = len / TRANSITION_STEPS;
+    const values = new Set<number>();
+    for (let t = PAUSE_MS; t < PAUSE_MS + len; t += 5) values.add(frameAt(t, 10, 1).progress);
+    expect(values.size).toBe(TRANSITION_STEPS);
+    // Within one step the frame does not change.
+    const a = frameAt(PAUSE_MS + 3 * stepMs + 1, 10, 1);
+    const b = frameAt(PAUSE_MS + 4 * stepMs - 1, 10, 1);
+    expect(a).toEqual(b);
+    expect(a.progress).toBeCloseTo(smoothstep(3 / TRANSITION_STEPS), 9);
+    expect(a.nudge).toBeDefined();
+  });
+
+  it('nudges the camera only on the in-between steps', () => {
+    for (let t = PAUSE_MS; t < PAUSE_MS + TRANSITION_MS[0]; t += 7) {
+      const f = frameAt(t, 10, 1);
+      if (f.progress === 0) expect(f.nudge).toBeUndefined();
+      else expect(CAMERA_NUDGES).toContainEqual(f.nudge);
+    }
+  });
+
+  it('lands each photo where photoSettledAtMs says', () => {
+    for (const i of [1, 2, 5]) {
+      expect(frameAt(photoSettledAtMs(i, 10, 1), 10, 1)).toEqual({ index: i, progress: 1 });
+    }
+  });
+
+  it('scales with durationScale', () => {
+    expect(frameAt((PAUSE_MS + 500) * 2, 10, 2)).toEqual(frameAt(PAUSE_MS + 500, 10, 1));
+  });
+
   it('handles tiny counts', () => {
     expect(frameAt(100, 1, 1)).toEqual({ index: 0, progress: 1 });
     expect(frameAt(100, 0, 1)).toEqual({ index: 0, progress: 1 });
@@ -52,9 +88,10 @@ describe('frameAt', () => {
 });
 
 describe('photoSettledAtMs', () => {
-  it('returns zoom-in end times', () => {
+  it('returns landing end times', () => {
     expect(photoSettledAtMs(0, 10, 1)).toBe(0);
-    expect(photoSettledAtMs(1, 10, 1)).toBe(1400);
-    expect(photoSettledAtMs(2, 10, 1)).toBe(2350);
+    expect(photoSettledAtMs(1, 10, 1)).toBe(180 + 1215);
+    expect(photoSettledAtMs(2, 10, 1)).toBe(2 * 180 + 1215 + 1350);
+    expect(photoSettledAtMs(1, 10, 2)).toBe(2 * (180 + 1215));
   });
 });

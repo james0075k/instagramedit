@@ -25,8 +25,8 @@ describe('insetRect', () => {
     const o = insetRect({ x: 0, y: 0 }, 1600, 1200);
     expect(o.x).toBe(0);
     expect(o.y).toBe(0);
-    expect(o.w).toBeCloseTo(224, 9);
-    expect(o.h).toBeCloseTo(168, 9);
+    expect(o.w).toBeCloseTo(192, 9);
+    expect(o.h).toBeCloseTo(144, 9);
     const r = insetRect({ x: 100, y: 100 }, 1600, 1200);
     expect(r.x + r.w).toBeCloseTo(1600, 9);
     expect(r.y + r.h).toBeCloseTo(1200, 9);
