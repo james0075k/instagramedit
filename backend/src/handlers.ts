@@ -58,6 +58,7 @@ export async function handleEvents(req: Request, deps: Deps): Promise<Response> 
   const parsed = parseEvent(body.value)
   if (!parsed.ok) return reply(400, { error: parsed.error })
 
-  await deps.store.increment(parsed.event.type)
-  return reply(202, { ok: true })
+  const stats = await deps.store.increment(parsed.event.type)
+  // A first visit gets the fresh counts back, so the page can show them without a second request.
+  return reply(202, parsed.event.type === 'visit' ? { ok: true, stats } : { ok: true })
 }

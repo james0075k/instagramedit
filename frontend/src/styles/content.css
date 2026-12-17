@@ -319,6 +319,20 @@
   margin: 0;
 }
 
+.content__footer .content__stats {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.content__footer .content__stats[hidden] {
+  display: none;
+}
+
 .content__footer a {
   display: inline-block;
   padding: 12px 4px; /* 44px touch target */

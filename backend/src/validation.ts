@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { MAX_PHOTOS } from './config'
 
-export type EventType = 'video_created' | 'follow_click' | 'upload'
+/** `visit` is sent once per browser, the first time it opens the site. */
+export type EventType = 'video_created' | 'follow_click' | 'upload' | 'visit'
 export type TrackEvent = {
   type: EventType
   photos?: number
@@ -10,7 +11,7 @@ export type TrackEvent = {
 
 const eventSchema = z
   .object({
-    type: z.enum(['video_created', 'follow_click', 'upload']),
+    type: z.enum(['video_created', 'follow_click', 'upload', 'visit']),
     photos: z.number().int().min(1).max(MAX_PHOTOS).optional(),
     format: z.enum(['horizontal', 'vertical']).optional(),
   })

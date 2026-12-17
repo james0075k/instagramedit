@@ -46,3 +46,12 @@ afterFirstPaint(start)
 if (document.visibilityState === 'hidden') setTimeout(start, 200)
 else document.addEventListener('visibilitychange', () => setTimeout(start, 200), { once: true })
 setTimeout(start, 3000)
+
+// The user count in the footer: fetched once the page is idle, so it never competes with the app.
+const idle = (cb: () => void): void => {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 5000 })
+  else setTimeout(cb, 2000)
+}
+idle(() => {
+  void import('./footerStats').then((m) => m.showFooterStats()).catch(() => undefined)
+})

@@ -21,7 +21,7 @@ describe('Hero byline', () => {
   })
 
   it('renders one separator, followed by the badge, when the stats badge shows', async () => {
-    vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 1234, followClicks: 0, uploads: 0 })
+    vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 1234, followClicks: 0, uploads: 0, users: 0 })
     render(<Hero />)
     const badge = await screen.findByText(`${new Intl.NumberFormat().format(1234)} piles made`)
     expect(separators()).toHaveLength(1)

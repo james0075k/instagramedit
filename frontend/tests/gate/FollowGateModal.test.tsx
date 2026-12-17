@@ -116,14 +116,14 @@ describe('StatsBadge', () => {
   })
 
   it('renders nothing below 100', async () => {
-    const spy = vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 99, followClicks: 0, uploads: 0 })
+    const spy = vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 99, followClicks: 0, uploads: 0, users: 0 })
     const { container } = render(<StatsBadge />)
     await waitFor(() => expect(spy).toHaveBeenCalled())
     expect(container).toBeEmptyDOMElement()
   })
 
   it('shows the count at 100 or more', async () => {
-    vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 1234, followClicks: 0, uploads: 0 })
+    vi.spyOn(client, 'getStats').mockResolvedValue({ videosCreated: 1234, followClicks: 0, uploads: 0, users: 0 })
     render(<StatsBadge />)
     expect(await screen.findByText(`${new Intl.NumberFormat().format(1234)} piles made`)).toBeInTheDocument()
   })

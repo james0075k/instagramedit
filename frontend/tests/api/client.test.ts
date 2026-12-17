@@ -40,9 +40,14 @@ describe('getStats', () => {
   })
 
   it('returns stats on success', async () => {
-    const stats = { videosCreated: 5, followClicks: 2, uploads: 9 }
+    const stats = { videosCreated: 5, followClicks: 2, uploads: 9, users: 4 }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(stats)))
     await expect(getStats()).resolves.toEqual(stats)
+  })
+
+  it('reads an older backend without a user count as 0 users', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ videosCreated: 5, followClicks: 2, uploads: 9 })))
+    await expect(getStats()).resolves.toEqual({ videosCreated: 5, followClicks: 2, uploads: 9, users: 0 })
   })
 })
 

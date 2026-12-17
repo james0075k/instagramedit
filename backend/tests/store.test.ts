@@ -6,7 +6,7 @@ describe('store', () => {
     const s = createMemoryStore()
     await s.increment('follow_click')
     const r = await s.increment('follow_click')
-    expect(r).toEqual({ videosCreated: 0, followClicks: 2, uploads: 0 })
+    expect(r).toEqual({ videosCreated: 0, followClicks: 2, uploads: 0, users: 0 })
     expect(await s.get()).toEqual(r)
   })
   it('maps event types', async () => {
@@ -15,7 +15,7 @@ describe('store', () => {
     expect((await s.increment('upload')).uploads).toBe(1)
   })
   it('incrementStats is pure', () => {
-    const prev = { videosCreated: 0, followClicks: 0, uploads: 0 }
+    const prev = { videosCreated: 0, followClicks: 0, uploads: 0, users: 0 }
     expect(incrementStats(prev, 'upload').uploads).toBe(1)
     expect(prev.uploads).toBe(0)
   })

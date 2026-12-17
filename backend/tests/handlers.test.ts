@@ -55,7 +55,7 @@ describe('handleStats', () => {
     const res = await handleStats(new Request('http://localhost/api/stats'), d)
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('public, max-age=30')
-    expect(await res.json()).toEqual({ videosCreated: 1, followClicks: 0, uploads: 0 })
+    expect(await res.json()).toEqual({ videosCreated: 1, followClicks: 0, uploads: 0, users: 0 })
   })
 })
 
@@ -66,6 +66,14 @@ describe('handleEvents', () => {
     expect(res.status).toBe(202)
     expect(await res.json()).toEqual({ ok: true })
     expect((await d.store.get()).videosCreated).toBe(1)
+  })
+
+  it('counts a visit as a user and sends back the fresh counts', async () => {
+    const d = deps()
+    await handleEvents(post({ type: 'video_created' }), d)
+    const res = await handleEvents(post({ type: 'visit' }), d)
+    expect(res.status).toBe(202)
+    expect(await res.json()).toEqual({ ok: true, stats: { videosCreated: 1, followClicks: 0, uploads: 0, users: 1 } })
   })
 
   it('rejects a disallowed origin without changing the store', async () => {

@@ -9,5 +9,7 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**'],
     css: false,
+    // Above Testing Library's 5 s wait (tests/setup.ts), so a slow full run reports the real failure.
+    testTimeout: 15_000,
   },
 })
