@@ -1,7 +1,7 @@
-import { ImagePlus, Undo2 } from 'lucide-react'
+import { Film, ImagePlus, Images, Undo2 } from 'lucide-react'
 import { lazy, Suspense, useRef } from 'react'
-import { MAX_PHOTOS } from '../config/site'
-import type { Landing, Photo } from '../types'
+import { MAX_PHOTOS, MAX_VIDEOS } from '../config/site'
+import type { Landing, MediaMode, Photo } from '../types'
 import { Button } from './Button'
 import { Panel } from './Panel'
 import { LandingControl } from './LandingControl'
@@ -29,9 +29,19 @@ export interface PhotosPanelProps {
   /** Where the selected photo lands in the next one; null for the last photo or no selection. */
   landing?: Landing | null
   onLanding?(landing: Landing): void
+  /** Photos or videos. Each mode keeps its own list. */
+  mode?: MediaMode
+  onMode?(mode: MediaMode): void
 }
 
-const ACCEPT = 'image/*,.heic,.heif'
+const ACCEPT: Record<MediaMode, string> = {
+  photo: 'image/*,.heic,.heif',
+  video: 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm',
+}
+const MODES = [
+  { value: 'photo', label: 'Photos', Icon: Images },
+  { value: 'video', label: 'Videos', Icon: Film },
+] as const
 
 /** Upload button, photo counter, the reorderable strip and the selected-photo actions. */
 export function PhotosPanel(p: PhotosPanelProps) {
@@ -39,17 +49,37 @@ export function PhotosPanel(p: PhotosPanelProps) {
   const replaceRef = useRef<HTMLInputElement>(null)
   const index = p.photos.findIndex((ph) => ph.id === p.selectedId)
   const onlySamples = p.photos.length > 0 && p.photos.every((ph) => ph.sample)
+  const mode: MediaMode = p.mode ?? 'photo'
+  const video = mode === 'video'
 
   return (
     <Panel
-      title="Photos"
+      title={video ? 'Videos' : 'Photos'}
       aside={
         <span className={styles.counter}>
           {onlySamples && <span className={styles.chip}>Samples</span>}
-          {p.photos.length} / {MAX_PHOTOS}
+          {p.photos.length} / {video ? MAX_VIDEOS : MAX_PHOTOS}
         </span>
       }
     >
+      {p.onMode && (
+        <div className={styles.modes} role="radiogroup" aria-label="Make a video from">
+          {MODES.map(({ value, label, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={mode === value}
+              className={`${styles.mode} ${mode === value ? styles.modeActive : ''}`}
+              disabled={p.disabled || p.busy}
+              onClick={() => mode !== value && p.onMode?.(value)}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={styles.upload}>
         <Button
           variant="primary"
@@ -58,17 +88,17 @@ export function PhotosPanel(p: PhotosPanelProps) {
           disabled={p.disabled || p.busy}
           onClick={() => uploadRef.current?.click()}
         >
-          <ImagePlus aria-hidden="true" />
-          {p.busy && p.progress ? `Adding ${Math.min(p.progress.done + 1, p.progress.total)} of ${p.progress.total}` : 'Upload photos'}
+          {video ? <Film aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
+          {p.busy && p.progress ? `Adding ${Math.min(p.progress.done + 1, p.progress.total)} of ${p.progress.total}` : video ? 'Upload videos' : 'Upload photos'}
         </Button>
-        <p className={styles.limits}>Add 2 to 50 photos</p>
+        <p className={styles.limits}>{video ? `Add 2 to ${MAX_VIDEOS} videos` : `Add 2 to ${MAX_PHOTOS} photos`}</p>
         <input
           ref={uploadRef}
           data-testid="upload-input"
           className="visually-hidden"
           type="file"
           multiple
-          accept={ACCEPT}
+          accept={ACCEPT[mode]}
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {
@@ -82,7 +112,7 @@ export function PhotosPanel(p: PhotosPanelProps) {
           data-testid="replace-input"
           className="visually-hidden"
           type="file"
-          accept={ACCEPT}
+          accept={ACCEPT[mode]}
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {

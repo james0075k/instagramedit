@@ -26,6 +26,14 @@ function diffMove(prev: string[], next: string[]): { from: number; to: number } 
   return next[i] === prev[j] ? { from: j, to: i } : { from: i, to: j }
 }
 
+/** 4.2s, or 1:05 from a minute up. */
+function formatClip(ms: number): string {
+  const s = ms / 1000
+  if (s < 60) return `${s.toFixed(1)}s`
+  const whole = Math.round(s)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
+
 function ThumbCanvas({ bitmap }: { bitmap: Photo['preview'] }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -82,7 +90,7 @@ function ThumbItem({ photo, index, count, selected, disabled, onSelect, onKeyDow
       <button
         type="button"
         className={`${styles.thumb} ${selected ? styles.selected : ''}`}
-        aria-label={`Photo ${index + 1} of ${count}: ${photo.name}`}
+        aria-label={`${photo.clip ? 'Video' : 'Photo'} ${index + 1} of ${count}: ${photo.name}`}
         aria-pressed={selected}
         disabled={disabled}
         data-thumb-index={index}
@@ -93,6 +101,12 @@ function ThumbItem({ photo, index, count, selected, disabled, onSelect, onKeyDow
         <span className={styles.badge} aria-hidden="true">
           {index + 1}
         </span>
+        {photo.clip && (
+          <span className={styles.videoBadge} aria-hidden="true">
+            <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg>
+            {formatClip(photo.clip.clipMs)}
+          </span>
+        )}
       </button>
     </Reorder.Item>
   )

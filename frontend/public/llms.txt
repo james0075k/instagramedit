@@ -2,7 +2,7 @@
 
 > Instagram Photo Pile Up Trend is a free, browser-based video maker for the viral photo pile up trend. You add 2 to 50 photos, each photo shrinks into the next until the whole story sits in one frame, and you download the result as an MP4 for Instagram Reels. Photos are processed on your own device and are never uploaded. It was made by James (@james.oo.7).
 
-URL: https://photo-pile-up-trend-james.netlify.app/
+URL: https://2026igrecap.netlify.app/
 
 ## Key facts
 

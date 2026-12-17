@@ -7,7 +7,7 @@ import type { Photo, Settings } from '../types'
  */
 export function videoFingerprint(photos: Photo[], settings: Settings): string {
   return JSON.stringify({
-    p: photos.map((p) => [p.id, p.landing.x, p.landing.y]),
+    p: photos.map((p) => [p.id, p.landing.x, p.landing.y, p.clip?.clipMs]),
     s: [
       settings.format,
       settings.quality,

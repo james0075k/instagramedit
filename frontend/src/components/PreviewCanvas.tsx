@@ -4,7 +4,10 @@ import { fontById, loadCaptionFont } from '../render/captionFont'
 import { captionOptions } from '../render/captionOptions'
 import { insetRect, landingFromPointer } from '../render/geometry'
 import { layoutCaptions, renderFrame, type CaptionKey, type ImageSourceFn } from '../render/renderer'
-import { frameAt } from '../render/timeline'
+import { ClipPlayers } from '../render/clipPlayers'
+import { clipTimeAt, frameAt, itemHolds } from '../render/timeline'
+import { liveClipsAt } from '../render/layers'
+import { mediaSeconds } from '../photos/video'
 import type { PlaybackClock } from '../playback/usePlayback'
 import type { FrameState, Landing, Photo, Settings } from '../types'
 import styles from './PreviewCanvas.module.css'
@@ -15,6 +18,8 @@ export interface PreviewCanvasProps {
   state: FrameState
   /** When given, the canvas redraws on every clock tick and `state` is only the paused fallback. */
   clock?: PlaybackClock
+  /** Whether playback is running, so the on-screen clip plays instead of seeking. */
+  playing?: boolean
   highlightIndex?: number
   onLandingDrag?(landing: Landing): void
   /** Moves a caption; position is its centre in percent of the frame. */
@@ -29,10 +34,11 @@ type Drag = { pointerId: number; dx: number; dy: number; caption?: CaptionKey; h
 const CAPTION_GRAB_PX = 10
 const clamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)))
 
-export function PreviewCanvas({ photos, settings, state, clock, highlightIndex, onLandingDrag, onCaptionDrag }: PreviewCanvasProps) {
+export function PreviewCanvas({ photos, settings, state, clock, playing = false, highlightIndex, onLandingDrag, onCaptionDrag }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const props = useRef({ photos, settings, state, clock, highlightIndex })
-  props.current = { photos, settings, state, clock, highlightIndex }
+  const props = useRef({ photos, settings, state, clock, highlightIndex, playing })
+  props.current = { photos, settings, state, clock, highlightIndex, playing }
+  const players = useRef<ClipPlayers | null>(null)
   const drag = useRef<Drag | null>(null)
 
   const draw = useCallback(() => {
@@ -41,8 +47,27 @@ export function PreviewCanvas({ photos, settings, state, clock, highlightIndex, 
     const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) return
     const p = props.current
-    const frame = p.clock ? frameAt(p.clock.time(), p.photos.length, p.settings.durationScale) : p.state
-    const getImage: ImageSourceFn = (i) => p.photos[i].preview
+    const scale = p.settings.durationScale
+    const holds = itemHolds(p.photos, scale)
+    const t = p.clock?.time() ?? 0
+    const frame = p.clock ? frameAt(t, holds, scale) : p.state
+    // Every clip drawn big enough plays in a hidden player (looping once shrunk); tiny ones show a still frame.
+    let liveEls = new Map<string, HTMLVideoElement>()
+    if (players.current) {
+      const { live, next } = p.clock ? liveClipsAt(t, p.photos, holds, scale, frame) : { live: [], next: null }
+      liveEls = players.current.sync(
+        live.flatMap((l) => (l.item.clip ? [{ id: l.item.id, url: l.item.clip.url, seconds: mediaSeconds(l.item.clip, l.ms) }] : [])),
+        next?.clip ? { id: next.id, url: next.clip.url } : null,
+        p.playing,
+      )
+    }
+    const getImage: ImageSourceFn = (i) => {
+      const ph = p.photos[i]
+      if (!ph.clip) return ph.preview
+      const el = liveEls.get(ph.id)
+      if (el) return el
+      return clipTimeAt(t, i, holds, scale) >= ph.clip.clipMs ? ph.clip.endFrame : ph.preview
+    }
     try {
       renderFrame(ctx, canvas.width, canvas.height, p.photos, getImage, frame, {
         ...captionOptions(p.settings),
@@ -76,6 +101,17 @@ export function PreviewCanvas({ photos, settings, state, clock, highlightIndex, 
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
     return () => observer.disconnect()
+  }, [draw])
+
+  // Players for video items live as long as the canvas; each decoded frame redraws.
+  useEffect(() => {
+    const pl = new ClipPlayers(() => draw())
+    players.current = pl
+    draw()
+    return () => {
+      players.current = null
+      pl.dispose()
+    }
   }, [draw])
 
   // Redraw on every prop change, every clock tick, and once the caption font arrives.

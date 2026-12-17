@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://photo-pile-up-trend-james.netlify.app'
+export const SITE_URL = 'https://2026igrecap.netlify.app'
 export const SITE_NAME = 'Instagram Photo Pile Up Trend'
 export const SHORT_NAME = 'Photo Pile Up'
 export const CREATOR_NAME = 'James'

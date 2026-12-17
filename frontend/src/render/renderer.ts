@@ -11,6 +11,13 @@ export type ImageSourceFn = (
   onScreenScale: number,
 ) => CanvasImageSource & { width: number; height: number };
 
+/** Pixel size of a drawable; a <video> reports its picture size in videoWidth/videoHeight. */
+export function sourceSize(img: CanvasImageSource & { width: number; height: number }): { w: number; h: number } {
+  const v = img as { videoWidth?: number; videoHeight?: number };
+  if (v.videoWidth && v.videoHeight) return { w: v.videoWidth, h: v.videoHeight };
+  return { w: img.width, h: img.height };
+}
+
 export type RenderOptions = {
   textLeft: string;
   textRight: string;
@@ -153,7 +160,8 @@ export function renderFrame(
     let scale = cameraScale;
     for (;;) {
       const img = getImage(i, scale);
-      const c = coverRect(img.width, img.height, W, H);
+      const size = sourceSize(img);
+      const c = coverRect(size.w, size.h, W, H);
       ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, W, H);
 
       if (i === 0 || W * scale * INSET_SCALE < MIN_LAYER_PX) break;

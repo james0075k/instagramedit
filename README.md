@@ -6,7 +6,7 @@
 
 **Each photo shrinks into the next until your whole story sits in one frame.**
 
-[**Open the app**](https://photo-pile-up-trend-james.netlify.app) ·
+[**Open the app**](https://2026igrecap.netlify.app) ·
 [How it works](#how-it-works) ·
 [Run locally](#run-locally) ·
 [Deploy](#deploy)

@@ -131,6 +131,12 @@ On mobile the sidebar stacks above the stage. The controls dock into a bottom gl
   zoom-out in 12 held stop-motion steps (smoothstep in log-zoom space) with small deterministic camera nudges on the
   in-between steps; transitions alternate 1215 ms / 1350 ms. Inset scale 12%. Recursive drawing continues until layers
   become sub-pixel. The duration slider scales the whole timeline. Example: 6 photos = 7.4 s; 50 photos = 71.8 s.
+- Video clips (owner feedback rounds 4-6): a Photos | Videos switch picks the mode; the two never mix. Photos mode takes
+  2-50 photos, Videos mode 2-10 videos, and each mode keeps its own list while the other is shown. No trimming: a clip
+  plays whole, exactly as added, at real speed while full-screen (the duration slider scales only photo beats and
+  transitions). It shows its first frame while the camera zooms out into it; once shrunk (nested) it keeps playing in a
+  loop while drawn at least 5% of the frame wide, and shows a still when smaller. The video is silent. Preview runs one player per playing clip (at most three on screen) plus the next one, parked on its first frame. The export decodes clip frames exactly (mediabunny/WebCodecs, sorted
+  timestamps per clip, one forward pass) at export resolution.
 - Each landing spot can be set by dragging on the preview or with Horizontal / Vertical sliders (0-100%).
 - Overlay text (owner feedback round 3): two optional lines, centred in the middle by default (Text 1 above Text 2), each
   movable by dragging on the preview or with Horizontal / Vertical sliders, kept inside the frame. Text size 50-200%.

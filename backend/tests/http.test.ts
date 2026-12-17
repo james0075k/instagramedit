@@ -8,24 +8,24 @@ describe('http', () => {
   it('origin allowlist', () => {
     expect(isAllowedOrigin('https://evil.com')).toBe(false)
     expect(isAllowedOrigin(SITE_URL)).toBe(true)
-    expect(isAllowedOrigin('https://deploy-preview-12--photo-pile-up-trend-james.netlify.app')).toBe(true)
-    expect(isAllowedOrigin('https://deploy-preview-x--photo-pile-up-trend-james.netlify.app')).toBe(false)
+    expect(isAllowedOrigin('https://deploy-preview-12--2026igrecap.netlify.app')).toBe(true)
+    expect(isAllowedOrigin('https://deploy-preview-x--2026igrecap.netlify.app')).toBe(false)
     expect(isAllowedOrigin('http://localhost:5173')).toBe(true)
     expect(isAllowedOrigin('http://localhost:8888')).toBe(true)
     expect(isAllowedOrigin(null)).toBe(true)
   })
   it('origin allowlist accepts extra trusted origins (own origin, deploy URLs)', () => {
-    const draft = 'https://abc123--photo-pile-up-trend-james.netlify.app'
+    const draft = 'https://abc123--2026igrecap.netlify.app'
     expect(isAllowedOrigin(draft)).toBe(false)
     expect(isAllowedOrigin(draft, [draft])).toBe(true)
     expect(isAllowedOrigin('https://evil.com', [draft, '', undefined])).toBe(false)
   })
   it('selfOrigins lists the request origin and deploy URLs, ignoring junk', () => {
-    const req = new Request('https://abc123--photo-pile-up-trend-james.netlify.app/api/events')
+    const req = new Request('https://abc123--2026igrecap.netlify.app/api/events')
     expect(
       selfOrigins(req, ['https://photos.example.com/', undefined, 'not a url', 'https://x--y.netlify.app']),
     ).toEqual([
-      'https://abc123--photo-pile-up-trend-james.netlify.app',
+      'https://abc123--2026igrecap.netlify.app',
       'https://photos.example.com',
       'https://x--y.netlify.app',
     ])

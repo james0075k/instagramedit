@@ -2,7 +2,7 @@ import { m } from 'motion/react'
 import { ImagePlus } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { EXPORT_PRESETS } from '../render/geometry'
-import { frameAt } from '../render/timeline'
+import { frameAt, itemHolds } from '../render/timeline'
 import type { PlaybackClock } from '../playback/usePlayback'
 import type { Landing, Photo, Settings } from '../types'
 import { PreviewCanvas } from './PreviewCanvas'
@@ -17,6 +17,7 @@ export interface StageProps {
   timeMs: number
   totalMs: number
   clock: PlaybackClock
+  playing?: boolean
   highlightIndex?: number
   hint: string
   onLandingDrag?(landing: Landing): void
@@ -36,6 +37,7 @@ export function Stage({
   timeMs,
   totalMs,
   clock,
+  playing,
   highlightIndex,
   hint,
   onLandingDrag,
@@ -47,7 +49,7 @@ export function Stage({
   const { width, height } = EXPORT_PRESETS[settings.quality][settings.format]
   const ratio = settings.format === 'horizontal' ? '4:3' : '3:4'
   const ar = settings.format === 'horizontal' ? 4 / 3 : 3 / 4
-  const state = frameAt(timeMs, photos.length, settings.durationScale)
+  const state = frameAt(timeMs, itemHolds(photos, settings.durationScale), settings.durationScale)
 
   return (
     <section
@@ -74,7 +76,7 @@ export function Stage({
               ) : photos.length === 0 ? (
                 <div className={styles.empty}>
                   <ImagePlus aria-hidden="true" />
-                  <p>Add 2 to 50 photos to start.</p>
+                  <p>{settings.mode === 'video' ? 'Add 2 to 10 videos to start.' : 'Add 2 to 50 photos to start.'}</p>
                 </div>
               ) : (
                 <PreviewCanvas
@@ -82,6 +84,7 @@ export function Stage({
                   settings={settings}
                   state={state}
                   clock={clock}
+                  playing={playing}
                   highlightIndex={highlightIndex}
                   onLandingDrag={onLandingDrag}
                   onCaptionDrag={onCaptionDrag}

@@ -1,6 +1,7 @@
 import type { Photo } from '../types'
 import { defaultLanding } from '../render/geometry'
 import type { Rejection } from './validate'
+import { isVideoFile, loadVideo } from './video'
 
 export const PREVIEW_MAX_EDGE = 1280
 
@@ -51,6 +52,11 @@ export async function loadPhotos(
   onProgress?.(0, total)
   for (const [i, file] of files.entries()) {
     try {
+      if (isVideoFile(file)) {
+        photos.push(await loadVideo(file, startIndex + photos.length))
+        onProgress?.(i + 1, total)
+        continue
+      }
       const { preview, width, height } = await loadPreview(file)
       photos.push({
         id: crypto.randomUUID(),

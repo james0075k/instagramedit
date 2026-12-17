@@ -4,7 +4,7 @@ import { createMemoryStore } from '../src/store'
 import { createRateLimiter } from '../src/rateLimit'
 import { INSTAGRAM_URL } from '../src/config'
 
-const ORIGIN = 'https://photo-pile-up-trend-james.netlify.app'
+const ORIGIN = 'https://2026igrecap.netlify.app'
 
 function deps(): Deps {
   return {
@@ -77,7 +77,7 @@ describe('handleEvents', () => {
 
   it('accepts its own origin on a draft deploy URL', async () => {
     const d = deps()
-    const draft = 'https://65a1b2c3--photo-pile-up-trend-james.netlify.app'
+    const draft = 'https://65a1b2c3--2026igrecap.netlify.app'
     const req = new Request(`${draft}/api/events`, {
       method: 'POST',
       headers: { origin: draft, 'content-type': 'application/json' },

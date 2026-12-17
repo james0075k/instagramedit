@@ -92,3 +92,59 @@ test('exports a video that includes an EXIF-rotated photo', async ({ page }) => 
   expect(info.durationSec).toBeLessThan(1.7)
   await expect(page.getByRole('status')).toContainText('Your video is ready.')
 })
+
+const media = (name: string, mimeType: string) => async () => ({
+  name,
+  mimeType,
+  buffer: await readFile(new URL(`./media/${name}`, import.meta.url)),
+})
+
+const videosMode = (page: import('@playwright/test').Page) =>
+  page.getByRole('radiogroup', { name: 'Make a video from' }).getByRole('radio', { name: 'Videos' }).click()
+
+test('videos mode exports the clips, each playing whole', async ({ page }) => {
+  const [mp4, webm] = await Promise.all([media('clip-landscape.mp4', 'video/mp4')(), media('clip-bars.webm', 'video/webm')()])
+  await videosMode(page)
+  await expect(page.getByRole('heading', { name: 'Videos' })).toBeVisible()
+  await upload(page, [mp4, webm])
+  await expect(page.getByText('2 / 10', { exact: false })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('2 videos added.')
+  await page.getByText('HD', { exact: true }).click()
+
+  const downloadPromise = page.waitForEvent('download', { timeout: 120_000 })
+  await page.getByRole('button', { name: 'Download video' }).first().click()
+  const download = await downloadPromise
+  // Set SAVE_MP4 to a path to keep the file for a manual look.
+  if (process.env.SAVE_MP4) await download.saveAs(process.env.SAVE_MP4)
+  const info = inspectMp4(await readFile(await download.path()))
+  expect(info.width).toBe(1600)
+  expect(info.height).toBe(1200)
+  // The whole 5 s MP4 + the whole 3 s WebM + one 1215 ms transition = 9215 ms.
+  expect(info.durationSec).toBeGreaterThan(9.17)
+  expect(info.durationSec).toBeLessThan(9.32)
+  await expect(page.getByRole('status')).toContainText('Your video is ready.')
+})
+
+test('photos and videos never mix, and switching modes keeps each list', async ({ page }) => {
+  const mp4 = await media('clip-landscape.mp4', 'video/mp4')()
+  await upload(page, [...pngFiles(2, 200), mp4])
+  await expect(page.getByRole('status')).toContainText('2 photos added. clip-landscape.mp4 is a video. Switch to Videos to add videos.')
+  await expect(page.getByText('2 / 50', { exact: false })).toBeVisible()
+
+  await videosMode(page)
+  await expect(page.getByText('0 / 10', { exact: false })).toBeVisible()
+  await upload(page, [...pngFiles(1, 200), mp4])
+  await expect(page.getByRole('status')).toContainText('1 video added. photo-1.png is a photo. Switch to Photos to add photos.', { timeout: 60_000 })
+
+  await page.getByRole('radiogroup', { name: 'Make a video from' }).getByRole('radio', { name: 'Photos' }).click()
+  await expect(page.getByText('2 / 50', { exact: false })).toBeVisible()
+})
+
+test('an 11th video is refused with the video limit message', async ({ page }) => {
+  const mp4 = await media('clip-landscape.mp4', 'video/mp4')()
+  const clips = Array.from({ length: 11 }, (_, i) => ({ ...mp4, name: `clip-${i + 1}.mp4` }))
+  await videosMode(page)
+  await upload(page, clips)
+  await expect(page.getByRole('status')).toContainText('1 video was not added. The maximum is 10.', { timeout: 60_000 })
+  await expect(page.getByText('10 / 10', { exact: false })).toBeVisible()
+})

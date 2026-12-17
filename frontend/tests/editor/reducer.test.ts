@@ -124,3 +124,52 @@ describe('useEditor', () => {
     expect(c.preview.close).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('video clips', () => {
+  const bmp = () => ({ close: vi.fn() }) as unknown as ImageBitmap
+  const vid = (id: string): Photo => ({
+    ...mk(id),
+    clip: { url: `blob:${id}`, durationMs: 8000, clipMs: 8000, endFrame: bmp() },
+  })
+
+  it('videos mode keeps at most 10 videos and takes no photos', () => {
+    const v = editorReducer(initialState([]), { type: 'setMode', mode: 'video' })
+    const s = editorReducer(v, { type: 'add', photos: [mk('p'), ...Array.from({ length: 12 }, (_, i) => vid(`v${i}`))] })
+    expect(s.photos).toHaveLength(10)
+    expect(s.photos.every((p) => p.clip)).toBe(true)
+  })
+
+  it('photos mode takes no videos', () => {
+    const s = editorReducer(initialState([]), { type: 'add', photos: [mk('p'), vid('v')] })
+    expect(ids(s)).toEqual(['p'])
+  })
+
+  it('switching modes swaps the lists, so neither is lost, and clears the selection', () => {
+    let s = editorReducer(initialState([]), { type: 'add', photos: [mk('p1'), mk('p2')] })
+    s = editorReducer(s, { type: 'select', id: 'p1' })
+    s = editorReducer(s, { type: 'setMode', mode: 'video' })
+    expect(s.settings.mode).toBe('video')
+    expect(s.photos).toEqual([])
+    expect(ids({ ...s, photos: s.stash })).toEqual(['p1', 'p2'])
+    expect(s.selectedId).toBeNull()
+    s = editorReducer(s, { type: 'add', photos: [vid('v1'), vid('v2')] })
+    s = editorReducer(s, { type: 'setMode', mode: 'photo' })
+    expect(ids(s)).toEqual(['p1', 'p2'])
+    expect(s.stash.map((p) => p.id)).toEqual(['v1', 'v2'])
+    expect(editorReducer(s, { type: 'setMode', mode: 'photo' })).toBe(s)
+  })
+
+  it('setSettings never changes the mode, and samples go to the photo list', () => {
+    let s = editorReducer(initialState([]), { type: 'setMode', mode: 'video' })
+    s = editorReducer(s, { type: 'setSettings', patch: { mode: 'photo', format: 'vertical' } })
+    expect(s.settings.mode).toBe('video')
+    s = editorReducer(s, { type: 'resetSamples', photos: [mk('s1', true)] })
+    expect(s.photos).toEqual([])
+    expect(s.stash.map((p) => p.id)).toEqual(['s1'])
+  })
+
+  it('replace keeps the kind of the mode', () => {
+    const s = editorReducer(initialState([]), { type: 'add', photos: [mk('p1'), mk('p2')] })
+    expect(editorReducer(s, { type: 'replace', id: 'p1', photo: vid('v') })).toBe(s)
+  })
+})

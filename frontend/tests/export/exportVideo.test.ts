@@ -338,3 +338,40 @@ describe('canExportQuality', () => {
     expect(mb.canEncodeCalls).toHaveLength(2)
   })
 })
+
+describe('planClipFrames', () => {
+  it('plays the clip whole in one pass, then keeps it looping in a new pass once shrunk', async () => {
+    const { planClipFrames } = await import('../../src/export/exportVideo')
+    const { holdsFor, totalDurationMs } = await import('../../src/render/timeline')
+    const clipPhoto: Photo = {
+      ...photo('v', true),
+      clip: { url: 'blob:v', durationMs: 2000, clipMs: 2000, endFrame: bmp(1280, 960, 'end') },
+    }
+    const photos = [photo('a', true), clipPhoto, photo('b', true)]
+    const holds = holdsFor([{}, { clipMs: 2000 }, {}], 1)
+    const frames = Math.ceil((totalDurationMs(holds, 1) * 30) / 1000)
+    const plan = planClipFrames(photos, holds, 1, frames)
+    const first = plan.timestamps.get('1:0')!
+    expect(first[0]).toBeLessThan(1 / 30)
+    for (let k = 1; k < first.length; k++) expect(first[k]).toBeGreaterThan(first[k - 1])
+    // The last frame stays just inside the file; about one frame per 1/30 s of the whole 2 s clip.
+    expect(first[first.length - 1]).toBeCloseTo(1.95, 6)
+    expect(first.length).toBeGreaterThanOrEqual(58)
+    expect(first.length).toBeLessThanOrEqual(63)
+    // Shrunk into photo b it starts again from the beginning, in a second pass.
+    const second = plan.timestamps.get('1:1')!
+    expect(second[0]).toBeLessThan(0.05)
+    for (let k = 1; k < second.length; k++) expect(second[k]).toBeGreaterThan(second[k - 1])
+    expect([...plan.timestamps.keys()].every((k) => k.startsWith('1:'))).toBe(true)
+    // The first pass is freed before the second one starts.
+    const endFirst = [...plan.lastUse.entries()].find(([, ps]) => ps.includes('1:0'))![0]
+    const startSecond = plan.frames.findIndex((m) => m?.get(1)?.pass === '1:1')
+    expect(endFirst).toBeLessThan(startSecond)
+  })
+
+  it('plans nothing for photo-only videos', async () => {
+    const { planClipFrames } = await import('../../src/export/exportVideo')
+    const plan = planClipFrames([photo('a', true), photo('b', true)], [180, 180], 1, 50)
+    expect(plan.timestamps.size).toBe(0)
+  })
+})
